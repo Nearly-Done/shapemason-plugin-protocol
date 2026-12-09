@@ -115,8 +115,10 @@ pub struct ExportParams {
     /// Where to write the project. Absent: return it inline. A web host never gives one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output: Option<String>,
-    /// The version of the slicer that will open it, when the app knows it (read from the installed
-    /// app), so the file names the version the slicer expects.
+    /// The installed version of the slicer that will open it, so the file names the version the slicer
+    /// expects. Shape Setter fills it from the first slicer in the manifest's `slicers` that is
+    /// installed and opens `format`, read as that slicer's `versionKey` says. Absent when none is
+    /// found or the host can't look (the web). The plugin checks it and ignores one it can't use.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slicer_version: Option<String>,
 }

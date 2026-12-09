@@ -39,6 +39,13 @@
         "minimum": 0
       }
     },
+    "slicers": {
+      "description": "The slicers its exported projects open in, in the order Shape Setter tries them: it uses the\nfirst one that is installed and opens the export's format. Absent: the plugin names none, and\nthe host decides how to open a project.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Slicer"
+      }
+    },
     "source": {
       "description": "Where its source can be had.",
       "type": "string"
@@ -90,6 +97,67 @@
         "id",
         "name",
         "extension"
+      ]
+    },
+    "MacosApp": {
+      "description": "Where a host looks for a slicer's app on macOS, and where it reads the installed version.",
+      "type": "object",
+      "properties": {
+        "appNames": {
+          "description": "App bundle names to look for in `/Applications` and `~/Applications` (`BambuStudio.app`).",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "bundleIds": {
+          "description": "Bundle identifiers to look for (`com.bambulab.bambu-studio`). At least one of `bundleIds` and\n`appNames` must be given.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "versionKey": {
+          "description": "The `Info.plist` key the installed version is read from. Absent: `CFBundleShortVersionString`.\nThe host passes the string as read, as `slicerVersion` in `export`. The plugin checks it and\nignores one it can't use: Shape Setter's Bambu plugin, for one, only takes four dotted parts\nstarting with `0`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Slicer": {
+      "description": "A slicer that opens the projects `export` writes, and how a host finds it. Everything specific to\none slicer lives in its plugin: a host looks for the app as described here and knows nothing\nelse about it.",
+      "type": "object",
+      "properties": {
+        "formats": {
+          "description": "The export formats it opens, by id from the manifest's `exportFormats`.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "macos": {
+          "description": "How to find it on macOS. A slicer needs a platform block naming an app to be found; more\nplatforms can be added later as further optional fields.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MacosApp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "description": "Shown to people (`Bambu Studio`).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "formats"
       ]
     }
   }

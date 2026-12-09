@@ -16,6 +16,7 @@ impl Plugin for Minimal {
             protocols: vec![1],
             capabilities: vec![Capability::Machines],
             export_formats: vec![],
+            slicers: vec![],
         }
     }
 

@@ -323,7 +323,25 @@ fn check_manifest(m: &Manifest) -> Result<(), String> {
     ensure(
         m.capabilities.contains(&Capability::Export) == !m.export_formats.is_empty(),
         "export needs exportFormats, and exportFormats need export",
-    )
+    )?;
+    for s in &m.slicers {
+        ensure(!s.name.is_empty(), "a slicer has no name")?;
+        ensure(!s.formats.is_empty(), format!("slicer {}: opens no format", s.name))?;
+        for f in &s.formats {
+            ensure(
+                m.export_formats.iter().any(|x| &x.id == f),
+                format!("slicer {}: format {f} isn't in exportFormats", s.name),
+            )?;
+        }
+        match &s.macos {
+            None => return Err(format!("slicer {}: names no app to look for", s.name)),
+            Some(app) => ensure(
+                app.bundle_ids.iter().chain(&app.app_names).any(|n| !n.is_empty()),
+                format!("slicer {}: macos names no bundle id or app name", s.name),
+            )?,
+        }
+    }
+    Ok(())
 }
 
 fn check_envelope<T: Transport>(client: &mut Client<T>) -> Result<String, String> {
