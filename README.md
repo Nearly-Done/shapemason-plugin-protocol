@@ -6,7 +6,7 @@ How [Shape Setter](https://github.com/Nearly-Done/shapesetter) talks to printer 
 | --- | --- |
 | [`PROTOCOL.md`](PROTOCOL.md) | The protocol: framing, methods, the job file, errors |
 | [`schemas/`](schemas) | JSON Schemas for every message and the job file, generated from the Rust types |
-| `crates/protocol` | `shapesetter-protocol`: the Rust types, a request loop for plugins (`serve_stdio`) and a process client for hosts |
+| `crates/protocol` | `shapesetter-protocol`: the Rust types, a request loop for plugins (`serve_stdio`, or `handle_message` for a browser worker) and a client for hosts over a process or an in-memory message channel |
 | `crates/conformance` | `shapesetter-plugin-conformance <program>`: checks a plugin answers every method it claims, correctly |
 | `examples/minimal-plugin` | The smallest plugin that passes: one machine, one preset, a plain-text export |
 

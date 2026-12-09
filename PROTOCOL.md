@@ -15,7 +15,20 @@ The host starts the plugin program and keeps it running. Each request is one lin
 - `params` may be left out when a method takes none.
 - Field names are `camelCase`. Enum values are `camelCase` strings.
 
-In a browser, each plugin is a WebAssembly module in its own worker, and the same JSON travels as messages instead of lines.
+### Over messages (browser workers)
+
+In the web app, each plugin is a WebAssembly module in its own Web Worker, and the same JSON travels as `postMessage` messages instead of lines. Nothing else changes: the requests, responses, ids and error codes are those above.
+
+- Each message carries exactly one request (host to worker) or one response (worker to host).
+- The message data is a string: the same JSON text as a line, with no trailing newline. It is not a structured-clone object, so a plugin written in any language parses and writes the one format, and the host can log a message as it is.
+- The worker answers each request with one response, in order, echoing its `id`. The host sends the next request after the response, as it does over a pipe.
+- The host creates the worker, and its first request is `manifest`. A worker sends nothing before it is asked.
+- The worker ends when the host terminates it or closes its port. A worker has nothing to flush or clean up.
+- Logging goes to the worker's console, which the host may show to a developer, never to the user.
+- A message that isn't a string, or isn't a request, is answered with `invalidRequest`. Other errors use the same codes as over a pipe.
+- A worker can't read or write the file system, so files travel as `{"base64":"…"}` (see Files), and a plugin there leaves `discovery` out of its manifest.
+
+The Rust crate offers `serve::handle_message`, which takes one request string and returns the response string, for a plugin's `onmessage` handler. `client::MemoryTransport` runs a plugin on a thread behind channels that carry the same strings, and the conformance checks run over it as they do over a process.
 
 ## Methods
 
