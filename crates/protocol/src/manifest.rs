@@ -29,6 +29,22 @@ pub struct Manifest {
     /// the host decides how to open a project.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub slicers: Vec<Slicer>,
+    /// Present when the plugin needs preset packs and a host may supply them: the host then calls
+    /// `presetPack` and `addPresetPack`. Absent: the plugin has no packs to ask for, and a host
+    /// never calls those methods.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preset_packs: Option<PresetPacks>,
+}
+
+/// How a plugin gets the preset packs it needs.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct PresetPacks {
+    /// The plugin can fetch a pack itself, from wherever its host pointed it at start (outside the
+    /// protocol), when the host hasn't supplied it. Absent or false: the plugin needs the host to
+    /// supply every pack, and answers `internal` for a request whose pack it doesn't have.
+    #[serde(default)]
+    pub fetches: bool,
 }
 
 /// One method a plugin may offer.
@@ -117,6 +133,21 @@ mod tests {
         let required = schema["required"].as_array().unwrap();
         assert!(!required.iter().any(|r| r == "slicers"));
         assert!(schema["properties"].get("slicers").is_some());
+    }
+
+    #[test]
+    fn manifest_preset_packs_is_optional_and_round_trips() {
+        let old = r#"{"id":"x","name":"X","version":"0.0.0","licence":"MIT","source":"-","protocols":[1],"capabilities":["machines"]}"#;
+        let m: Manifest = serde_json::from_str(old).unwrap();
+        assert_eq!(m.preset_packs, None);
+        assert!(serde_json::to_value(&m).unwrap().get("presetPacks").is_none());
+        let new = old.replace("}", r#","presetPacks":{"fetches":true}}"#);
+        let m: Manifest = serde_json::from_str(&new).unwrap();
+        assert_eq!(m.preset_packs, Some(PresetPacks { fetches: true }));
+        assert_eq!(serde_json::to_value(&m).unwrap(), serde_json::from_str::<serde_json::Value>(&new).unwrap());
+        // `fetches` defaults to false.
+        let m: Manifest = serde_json::from_str(&old.replace("}", r#","presetPacks":{}}"#)).unwrap();
+        assert_eq!(m.preset_packs, Some(PresetPacks { fetches: false }));
     }
 
     #[test]

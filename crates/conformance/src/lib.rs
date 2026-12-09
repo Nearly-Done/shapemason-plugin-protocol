@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use shapesetter_protocol::client::{Client, ClientError, MemoryTransport, ProcessClient, Transport};
 use shapesetter_protocol::envelope::Empty;
@@ -51,6 +52,35 @@ pub enum FileMode {
     Inline,
 }
 
+/// Where the checks get a preset pack's bytes when the plugin asks for one: given what the plugin
+/// named, the pack's bytes, or `None` when this source doesn't have it.
+#[derive(Clone)]
+pub struct PackSource(Arc<PackFn>);
+
+type PackFn = dyn Fn(&PackRef) -> Option<Vec<u8>> + Send + Sync;
+
+impl PackSource {
+    pub fn new(f: impl Fn(&PackRef) -> Option<Vec<u8>> + Send + Sync + 'static) -> PackSource {
+        PackSource(Arc::new(f))
+    }
+
+    /// Packs read from `<dir>/<path>`, where `path` is the [`PackRef::path`] the plugin names.
+    pub fn dir(dir: impl Into<PathBuf>) -> PackSource {
+        let dir = dir.into();
+        PackSource::new(move |r| std::fs::read(dir.join(&r.path)).ok())
+    }
+
+    fn get(&self, r: &PackRef) -> Option<Vec<u8>> {
+        (self.0)(r)
+    }
+}
+
+impl std::fmt::Debug for PackSource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("PackSource(..)")
+    }
+}
+
 /// What the checks do. Build one with [`Options::default`] and the `with_` methods, so a later
 /// option doesn't break the caller.
 #[derive(Debug, Clone, Default)]
@@ -58,11 +88,26 @@ pub enum FileMode {
 pub struct Options {
     /// How files travel; [`FileMode::Path`] unless set.
     pub files: FileMode,
+    /// Where preset packs come from, for a plugin that asks for one. Absent: none is supplied.
+    pub packs: Option<PackSource>,
 }
 
 impl Options {
     pub fn with_files(mut self, files: FileMode) -> Options {
         self.files = files;
+        self
+    }
+
+    /// Supply preset packs from `source`: given what the plugin asked for, its bytes.
+    pub fn with_packs(mut self, source: impl Fn(&PackRef) -> Option<Vec<u8>> + Send + Sync + 'static) -> Options {
+        self.packs = Some(PackSource::new(source));
+        self
+    }
+
+    /// Supply preset packs from files under `dir`: the pack at `<dir>/<path>`, `path` being what the
+    /// plugin names in `presetPack`.
+    pub fn with_pack_dir(mut self, dir: impl Into<PathBuf>) -> Options {
+        self.packs = Some(PackSource::dir(dir));
         self
     }
 }
@@ -154,6 +199,10 @@ pub fn run_with_options<T: Transport>(mut client: Client<T>, scratch: &Path, opt
         return report;
     }
     let machine = &machines[0];
+
+    if manifest.preset_packs.is_some() && !check_packs(&mut client, &manifest, machine, scratch, options, &mut report) {
+        return report;
+    }
 
     let mut slots = vec![];
     let mut process = machine.default_process.clone();
@@ -311,6 +360,106 @@ pub fn run_with_options<T: Transport>(mut client: Client<T>, scratch: &Path, opt
         }
     }
     report
+}
+
+/// The preset pack checks for `machine`. Returns false when the plugin can't go on without a pack.
+fn check_packs<T: Transport>(
+    client: &mut Client<T>,
+    manifest: &Manifest,
+    machine: &Machine,
+    scratch: &Path,
+    options: &Options,
+    report: &mut Report,
+) -> bool {
+    let fetches = manifest.preset_packs.as_ref().is_some_and(|p| p.fetches);
+    let ask = |client: &mut Client<T>| {
+        client
+            .call::<PresetPackResult>(Call::PresetPack(MachineParams { machine: machine.id.clone() }))
+            .map_err(|e| e.to_string())
+            .and_then(|r| {
+                if let Some(n) = &r.needed {
+                    ensure(!n.id.is_empty() && !n.path.is_empty(), "a pack needs an id and a path")?;
+                    ensure(
+                        !n.path.starts_with('/') && !n.path.contains('\\') && !n.path.split('/').any(|s| s == ".."),
+                        format!("pack path {} must be relative", n.path),
+                    )?;
+                }
+                Ok(r.needed)
+            })
+    };
+    let mut proceed = true;
+    match ask(client) {
+        Err(e) => {
+            report.record("presetPack", Err(e));
+            return false;
+        }
+        Ok(None) => {
+            report.record("presetPack", Ok("needs no pack".into()));
+        }
+        Ok(Some(needed)) => {
+            report.record("presetPack", Ok(format!("needs {}", needed.id)));
+            match options.packs.as_ref() {
+                None if fetches => {
+                    report.record("addPresetPack", Ok("left to the plugin to fetch".into()));
+                }
+                None => {
+                    report.record(
+                        "addPresetPack",
+                        Err("needs a preset pack from the host; give one with --packs".into()),
+                    );
+                    proceed = false;
+                }
+                Some(source) => {
+                    let outcome = match source.get(&needed) {
+                        None => Err(format!("the pack source has no {}", needed.id)),
+                        Some(bytes) => add_pack(client, &needed.id, &bytes, scratch, options),
+                    };
+                    if !report.record("addPresetPack", outcome) {
+                        return false;
+                    }
+                    report.record(
+                        "presetPack after addPresetPack",
+                        ask(client).and_then(|n| match n {
+                            None => Ok("needs no more".into()),
+                            Some(n) => Err(format!("still needs {} after it was added", n.id)),
+                        }),
+                    );
+                }
+            }
+        }
+    }
+    // A pack the plugin didn't ask for, and bytes it can't read, must be refused.
+    let junk = AddPresetPackParams { id: "\u{0}no such pack".into(), file: FileRef::inline(b"\0not a pack\xff") };
+    let outcome = match client.send(Call::AddPresetPack(junk)) {
+        Ok(Response { error: Some(e), .. }) if e.code == ErrorCode::InvalidParams => Ok("refused".into()),
+        Ok(Response { error: Some(e), .. }) => Err(format!("refused with {:?}, not invalidParams", e.code)),
+        Ok(_) => Err("took a pack it didn't ask for".into()),
+        Err(e) => Err(e.to_string()),
+    };
+    report.record("refuses an unrequested pack", outcome);
+    proceed
+}
+
+fn add_pack<T: Transport>(
+    client: &mut Client<T>,
+    id: &str,
+    bytes: &[u8],
+    scratch: &Path,
+    options: &Options,
+) -> Result<String, String> {
+    let file = match options.files {
+        FileMode::Inline => FileRef::inline(bytes),
+        FileMode::Path => {
+            std::fs::create_dir_all(scratch).map_err(|e| e.to_string())?;
+            let path = scratch.join("preset-pack.json");
+            std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
+            FileRef::path(path.display().to_string())
+        }
+    };
+    client
+        .call::<Empty>(Call::AddPresetPack(AddPresetPackParams { id: id.into(), file }))
+        .map_err(|e| e.to_string())?;
+    Ok(format!("{} bytes", bytes.len()))
 }
 
 fn check_manifest(m: &Manifest) -> Result<(), String> {

@@ -8,6 +8,7 @@ The checks start a plugin, ask it everything its manifest says it answers, and c
 - `envelope`: a request for something that can't exist gets an error and no result.
 - `refuses <method>`: each method the manifest leaves out is refused with `unsupportedMethod`.
 - `machines`, `presets`, `settingMap`, `purge`, `discover`: each is asked when listed, and its reply checked (unique ids, consistent defaults, a square purge matrix with a zero diagonal, and so on).
+- `presetPack`, `addPresetPack`, `presetPack after addPresetPack`, `refuses an unrequested pack`: only when the manifest has `presetPacks`. The plugin is asked which pack it needs for the first machine (non-empty `id`, relative `path`); the pack is sent from the pack source (a path in `Path` mode, inline in `Inline` mode) and must be accepted; it must then need nothing; and an id it didn't ask for, with junk bytes, must be refused with `invalidParams`. These run before `presets`. With no pack source and `fetches` false, the check fails ("needs a preset pack from the host; give one with --packs"); with `fetches` true it passes with "left to the plugin to fetch". A plugin without `presetPacks` is never sent these methods.
 - `export <format> ...`: for each export format, a job of one cube is exported (see below).
 
 ## File modes
@@ -21,5 +22,5 @@ The checks start a plugin, ask it everything its manifest says it answers, and c
 
 ## Running them
 
-- CLI: `shapesetter-plugin-conformance <program>` (paths), or `shapesetter-plugin-conformance --inline <program>` (inline). Exits non-zero if a check fails.
-- Library: `run(program, scratch)`, `run_in_memory(plugin, scratch)` and `run_with(client, scratch)` use paths. `run_program`, `run_in_memory_with` and `run_with_options` take an `Options` (`Options::default().with_files(FileMode::Inline)`). A plugin built for the browser is checked in a native test with `run_in_memory_with` and inline mode.
+- CLI: `shapesetter-plugin-conformance <program>` (paths), or `shapesetter-plugin-conformance --inline <program>` (inline). `--packs <dir>` supplies preset packs from `<dir>/<path>`, `path` being what the plugin names. Exits non-zero if a check fails.
+- Library: `run(program, scratch)`, `run_in_memory(plugin, scratch)` and `run_with(client, scratch)` use paths. `run_program`, `run_in_memory_with` and `run_with_options` take an `Options` (`Options::default().with_files(FileMode::Inline)`). `Options::with_packs(|pack| bytes)` and `Options::with_pack_dir(dir)` set the pack source. A plugin built for the browser is checked in a native test with `run_in_memory_with` and inline mode.

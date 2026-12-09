@@ -4,7 +4,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::methods::{DiscoverParams, ExportParams, ImportParams, MachineParams, PurgeParams};
+use crate::methods::{AddPresetPackParams, DiscoverParams, ExportParams, ImportParams, MachineParams, PurgeParams};
 
 /// One request from the app to a plugin.
 ///
@@ -41,6 +41,11 @@ pub enum Call {
     Import(ImportParams),
     /// Printers on the local network (capability `discovery`). Returns [`crate::DiscoverResult`].
     Discover(DiscoverParams),
+    /// The preset pack the plugin needs for a machine (manifest field `presetPacks`). Returns
+    /// [`crate::PresetPackResult`].
+    PresetPack(MachineParams),
+    /// Hand the plugin a pack it asked for (manifest field `presetPacks`). Returns an empty object.
+    AddPresetPack(AddPresetPackParams),
 }
 
 impl Call {
@@ -55,6 +60,8 @@ impl Call {
             Call::Export(_) => "export",
             Call::Import(_) => "import",
             Call::Discover(_) => "discover",
+            Call::PresetPack(_) => "presetPack",
+            Call::AddPresetPack(_) => "addPresetPack",
         }
     }
 }

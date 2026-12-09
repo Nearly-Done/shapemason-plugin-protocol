@@ -10,7 +10,7 @@ use crate::files::FileRef;
 use crate::job::{Job, Slot};
 use crate::machine::Machine;
 
-/// `presets` and `settingMap` take the machine they are about.
+/// `presets`, `settingMap` and `presetPack` take the machine they are about.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct MachineParams {
@@ -186,4 +186,39 @@ pub struct ImportResult {
     pub files: BTreeMap<String, FileRef>,
     #[serde(default)]
     pub warnings: Vec<String>,
+}
+
+/// `presetPack`: the pack the plugin needs before it can answer for a machine.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct PresetPackResult {
+    /// The pack the plugin needs before it can answer `presets`, `settingMap`, `purge` or `export`
+    /// for the machine. Absent when it needs none, or already has it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub needed: Option<PackRef>,
+}
+
+/// A preset pack a plugin names: what to supply, and where it lives among the plugin's files.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct PackRef {
+    /// A stable id naming the pack and its content (`02.09.02.62/bambu-lab-p2s`). New content gets a
+    /// new id, so a host can cache a pack by id for good.
+    pub id: String,
+    /// Where the pack is among the plugin's published files, relative
+    /// (`presets/02.09.02.62/bambu-lab-p2s.json`), for a host that serves or bundles them.
+    pub path: String,
+    /// The pack's size in bytes, when known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bytes: Option<u64>,
+}
+
+/// `addPresetPack`: a pack the plugin asked for, as the plugin published it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct AddPresetPackParams {
+    /// The [`PackRef::id`] the plugin gave.
+    pub id: String,
+    /// The pack's bytes: a path natively, inline as base64 on the web.
+    pub file: FileRef,
 }

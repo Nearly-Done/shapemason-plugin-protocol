@@ -17,6 +17,7 @@ impl Plugin for Minimal {
             capabilities: vec![Capability::Machines],
             export_formats: vec![],
             slicers: vec![],
+            preset_packs: None,
         }
     }
 

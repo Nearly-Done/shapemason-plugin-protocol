@@ -18,6 +18,7 @@ impl Plugin for P {
             capabilities: vec![Capability::Export],
             export_formats: vec![ExportFormat { id: "f".into(), name: "F".into(), extension: "f".into() }],
             slicers: self.0.clone(),
+            preset_packs: None,
         }
     }
 }

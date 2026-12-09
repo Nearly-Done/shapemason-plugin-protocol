@@ -153,6 +153,40 @@
         "method",
         "params"
       ]
+    },
+    {
+      "description": "The preset pack the plugin needs for a machine (manifest field `presetPacks`). Returns\n[`crate::PresetPackResult`].",
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "const": "presetPack"
+        },
+        "params": {
+          "$ref": "#/$defs/MachineParams"
+        }
+      },
+      "required": [
+        "method",
+        "params"
+      ]
+    },
+    {
+      "description": "Hand the plugin a pack it asked for (manifest field `presetPacks`). Returns an empty object.",
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "const": "addPresetPack"
+        },
+        "params": {
+          "$ref": "#/$defs/AddPresetPackParams"
+        }
+      },
+      "required": [
+        "method",
+        "params"
+      ]
     }
   ],
   "required": [
@@ -160,6 +194,24 @@
     "id"
   ],
   "$defs": {
+    "AddPresetPackParams": {
+      "description": "`addPresetPack`: a pack the plugin asked for, as the plugin published it.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "description": "The pack's bytes: a path natively, inline as base64 on the web.",
+          "$ref": "#/$defs/FileRef"
+        },
+        "id": {
+          "description": "The [`PackRef::id`] the plugin gave.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "file"
+      ]
+    },
     "Author": {
       "description": "Who made a change.",
       "type": "string",
@@ -440,7 +492,7 @@
       ]
     },
     "MachineParams": {
-      "description": "`presets` and `settingMap` take the machine they are about.",
+      "description": "`presets`, `settingMap` and `presetPack` take the machine they are about.",
       "type": "object",
       "properties": {
         "machine": {

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PresetPackResult",
+  "description": "`presetPack`: the pack the plugin needs before it can answer for a machine.",
+  "type": "object",
+  "properties": {
+    "needed": {
+      "description": "The pack the plugin needs before it can answer `presets`, `settingMap`, `purge` or `export`\nfor the machine. Absent when it needs none, or already has it.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PackRef"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "PackRef": {
+      "description": "A preset pack a plugin names: what to supply, and where it lives among the plugin's files.",
+      "type": "object",
+      "properties": {
+        "bytes": {
+          "description": "The pack's size in bytes, when known.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "id": {
+          "description": "A stable id naming the pack and its content (`02.09.02.62/bambu-lab-p2s`). New content gets a\nnew id, so a host can cache a pack by id for good.",
+          "type": "string"
+        },
+        "path": {
+          "description": "Where the pack is among the plugin's published files, relative\n(`presets/02.09.02.62/bambu-lab-p2s.json`), for a host that serves or bundles them.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "path"
+      ]
+    }
+  }
+}

@@ -4,7 +4,7 @@
 use std::io::{BufRead, Write};
 
 use crate::PROTOCOL_VERSION;
-use crate::envelope::{Call, ErrorCode, Request, Response};
+use crate::envelope::{Call, Empty, ErrorCode, Request, Response};
 use crate::manifest::Manifest;
 use crate::methods::*;
 
@@ -45,6 +45,14 @@ pub trait Plugin {
     fn discover(&mut self, _p: DiscoverParams) -> Answer<DiscoverResult> {
         unsupported("discover")
     }
+    /// The pack needed for a machine (manifest field `presetPacks`).
+    fn preset_pack(&mut self, _p: MachineParams) -> Answer<PresetPackResult> {
+        unsupported("presetPack")
+    }
+    /// Take a pack asked for by `preset_pack`; refuse others with [`invalid`].
+    fn add_preset_pack(&mut self, _p: AddPresetPackParams) -> Answer<Empty> {
+        unsupported("addPresetPack")
+    }
 }
 
 /// Answer one request line.
@@ -81,6 +89,8 @@ pub fn handle(plugin: &mut dyn Plugin, line: &str) -> Response {
         Call::Export(p) => reply(id, plugin.export(*p)),
         Call::Import(p) => reply(id, plugin.import(p)),
         Call::Discover(p) => reply(id, plugin.discover(p)),
+        Call::PresetPack(p) => reply(id, plugin.preset_pack(p)),
+        Call::AddPresetPack(p) => reply(id, plugin.add_preset_pack(p)),
     }
 }
 
@@ -131,6 +141,7 @@ mod tests {
                 capabilities: vec![Capability::Machines],
                 export_formats: vec![],
                 slicers: vec![],
+                preset_packs: None,
             }
         }
     }
@@ -167,5 +178,26 @@ mod tests {
         assert_eq!(serde_json::from_str::<Request>(&text).unwrap(), req);
         let r = handle(&mut Tiny, r#"{"protocol":1,"id":11,"method":"discover","params":{}}"#);
         assert_eq!(r.error.unwrap().code, ErrorCode::UnsupportedMethod);
+    }
+
+    #[test]
+    fn preset_pack_requests_parse_and_default_to_unsupported() {
+        let lines = [
+            (r#"{"protocol":1,"id":1,"method":"presetPack","params":{"machine":"m"}}"#, "presetPack"),
+            (
+                r#"{"protocol":1,"id":2,"method":"addPresetPack","params":{"id":"a/b","file":{"base64":"e30="}}}"#,
+                "addPresetPack",
+            ),
+        ];
+        for (line, method) in lines {
+            let req: Request = serde_json::from_str(line).unwrap();
+            assert_eq!(req.call.method(), method);
+            assert_eq!(serde_json::to_string(&req).unwrap(), line);
+            assert_eq!(handle(&mut Tiny, line).error.unwrap().code, ErrorCode::UnsupportedMethod);
+        }
+        let r = PresetPackResult { needed: None };
+        assert_eq!(serde_json::to_string(&r).unwrap(), "{}");
+        let r: PresetPackResult = serde_json::from_str(r#"{"needed":{"id":"i","path":"p"}}"#).unwrap();
+        assert_eq!(r.needed.unwrap().bytes, None);
     }
 }
