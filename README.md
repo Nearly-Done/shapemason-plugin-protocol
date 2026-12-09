@@ -1,6 +1,6 @@
-# ShapeSetter plugin protocol
+# Shape Setter plugin protocol
 
-How [ShapeSetter](https://github.com/Nearly-Done/shapesetter) talks to printer and slicer plugins. ShapeSetter's core knows nothing about any one printer family; a plugin is a separate program that answers its questions (which printers, which presets, which settings it can express, what to purge) and writes the project file the slicer opens.
+How [Shape Setter](https://github.com/Nearly-Done/shapesetter) talks to printer and slicer plugins. Shape Setter's core knows nothing about any one printer family; a plugin is a separate program that answers its questions (which printers, which presets, which settings it can express, what to purge) and writes the project file the slicer opens.
 
 | Path | What |
 | --- | --- |

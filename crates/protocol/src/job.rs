@@ -6,7 +6,7 @@ use serde_json::Value;
 
 /// A print job: a machine, base presets, objects, and a list of changes against the presets.
 ///
-/// Settings are named by ShapeSetter catalogue id (`walls.count`), never by a slicer's own key: the
+/// Settings are named by Shape Setter catalogue id (`walls.count`), never by a slicer's own key: the
 /// plugin maps them (its `settingMap` says how).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]

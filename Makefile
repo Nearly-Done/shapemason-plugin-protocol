@@ -1,4 +1,4 @@
-# ShapeSetter plugin protocol. Needs only Rust (rust-toolchain.toml).
+# Shape Setter plugin protocol. Needs only Rust (rust-toolchain.toml).
 SHELL := /bin/bash
 CARGO ?= cargo
 

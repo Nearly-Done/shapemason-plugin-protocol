@@ -1,6 +1,6 @@
-//! The ShapeSetter plugin protocol, version 1.
+//! The Shape Setter plugin protocol, version 1.
 //!
-//! A plugin is a separate program that adds one printer family or slicer to ShapeSetter. The app
+//! A plugin is a separate program that adds one printer family or slicer to Shape Setter. The app
 //! starts it and talks to it over standard input and output: one JSON [`Request`] per line in, one
 //! JSON [`Response`] per line out, until standard input closes. Nothing else is shared: no library
 //! is loaded, no memory is shared, so each plugin is a separate work under its own licence.
