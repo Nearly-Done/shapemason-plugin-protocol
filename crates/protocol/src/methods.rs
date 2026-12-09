@@ -130,6 +130,43 @@ pub struct ExportResult {
     pub warnings: Vec<String>,
 }
 
+/// `discover`: how long to listen, at most.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct DiscoverParams {
+    /// Milliseconds to listen before answering. Absent: the plugin's own default (a few seconds).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout_ms: Option<u32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct DiscoverResult {
+    /// The printers that answered, each once.
+    pub printers: Vec<DiscoveredPrinter>,
+}
+
+/// A printer found on the local network.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct DiscoveredPrinter {
+    /// The printer's own stable id (a serial number), so the app can remember it.
+    pub id: String,
+    /// The name its owner gave it.
+    pub name: String,
+    /// The [`Machine::model`] it is, when the plugin knows the model. The nozzle isn't reported, so
+    /// the app asks or remembers it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    /// The model as the printer reports it (`N7`), for a model the plugin doesn't know.
+    pub reported_model: String,
+    /// Its IP address on the local network.
+    pub address: String,
+    /// Things worth showing next to it: `LAN only`, `In use`…
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notes: Vec<String>,
+}
+
 /// `import`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]

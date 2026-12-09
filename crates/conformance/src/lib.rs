@@ -63,11 +63,12 @@ pub fn run(program: &Path, scratch: &Path) -> Report {
     report.record("envelope", check_envelope(&mut client));
 
     // What a plugin doesn't offer, it must refuse with unsupportedMethod.
-    let probes: [(Capability, Call); 4] = [
+    let probes: [(Capability, Call); 5] = [
         (Capability::Machines, Call::Machines(Empty {})),
         (Capability::Presets, Call::Presets(MachineParams { machine: String::new() })),
         (Capability::SettingMap, Call::SettingMap(MachineParams { machine: String::new() })),
         (Capability::Purge, Call::Purge(PurgeParams { machine: String::new(), slots: vec![] })),
+        (Capability::Discovery, Call::Discover(DiscoverParams { timeout_ms: Some(0) })),
     ];
     for (cap, call) in probes {
         if !caps.contains(&cap) {
@@ -154,6 +155,22 @@ pub fn run(program: &Path, scratch: &Path) -> Report {
                 Ok(format!("{n}×{n}"))
             });
         report.record("purge", outcome);
+    }
+
+    if caps.contains(&Capability::Discovery) {
+        // A short listen: whatever answers must be well formed; nothing answering is fine.
+        let outcome = client
+            .call::<DiscoverResult>(Call::Discover(DiscoverParams { timeout_ms: Some(300) }))
+            .map_err(|e| e.to_string())
+            .and_then(|r| {
+                for p in &r.printers {
+                    ensure(!p.id.is_empty() && !p.address.is_empty(), "a printer has no id or address")?;
+                }
+                let ids: BTreeSet<&str> = r.printers.iter().map(|p| p.id.as_str()).collect();
+                ensure(ids.len() == r.printers.len(), "a printer is listed twice")?;
+                Ok(format!("{} found", r.printers.len()))
+            });
+        report.record("discover", outcome);
     }
 
     if caps.contains(&Capability::Export) {

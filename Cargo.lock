@@ -139,7 +139,7 @@ dependencies = [
 
 [[package]]
 name = "shapesetter-plugin-conformance"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde_json",
  "shapesetter-protocol",
@@ -147,14 +147,14 @@ dependencies = [
 
 [[package]]
 name = "shapesetter-plugin-minimal"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "shapesetter-protocol",
 ]
 
 [[package]]
 name = "shapesetter-protocol"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "schemars",
  "serde",

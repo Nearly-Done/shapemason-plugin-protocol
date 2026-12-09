@@ -42,6 +42,9 @@ pub trait Plugin {
     fn import(&mut self, _p: ImportParams) -> Answer<ImportResult> {
         unsupported("import")
     }
+    fn discover(&mut self, _p: DiscoverParams) -> Answer<DiscoverResult> {
+        unsupported("discover")
+    }
 }
 
 /// Answer one request line.
@@ -77,6 +80,7 @@ pub fn handle(plugin: &mut dyn Plugin, line: &str) -> Response {
         Call::Purge(p) => reply(id, plugin.purge(p)),
         Call::Export(p) => reply(id, plugin.export(*p)),
         Call::Import(p) => reply(id, plugin.import(p)),
+        Call::Discover(p) => reply(id, plugin.discover(p)),
     }
 }
 
@@ -140,5 +144,11 @@ mod tests {
         let text = serde_json::to_string(&req).unwrap();
         assert_eq!(text, r#"{"protocol":1,"id":3,"method":"presets","params":{"machine":"m"}}"#);
         assert_eq!(serde_json::from_str::<Request>(&text).unwrap(), req);
+        let req = Request { protocol: 1, id: 4, call: Call::Discover(DiscoverParams { timeout_ms: Some(500) }) };
+        let text = serde_json::to_string(&req).unwrap();
+        assert_eq!(text, r#"{"protocol":1,"id":4,"method":"discover","params":{"timeoutMs":500}}"#);
+        assert_eq!(serde_json::from_str::<Request>(&text).unwrap(), req);
+        let r = handle(&mut Tiny, r#"{"protocol":1,"id":11,"method":"discover","params":{}}"#);
+        assert_eq!(r.error.unwrap().code, ErrorCode::UnsupportedMethod);
     }
 }

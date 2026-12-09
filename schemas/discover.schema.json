@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DiscoverResult",
+  "type": "object",
+  "properties": {
+    "printers": {
+      "description": "The printers that answered, each once.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DiscoveredPrinter"
+      }
+    }
+  },
+  "required": [
+    "printers"
+  ],
+  "$defs": {
+    "DiscoveredPrinter": {
+      "description": "A printer found on the local network.",
+      "type": "object",
+      "properties": {
+        "address": {
+          "description": "Its IP address on the local network.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The printer's own stable id (a serial number), so the app can remember it.",
+          "type": "string"
+        },
+        "model": {
+          "description": "The [`Machine::model`] it is, when the plugin knows the model. The nozzle isn't reported, so\nthe app asks or remembers it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The name its owner gave it.",
+          "type": "string"
+        },
+        "notes": {
+          "description": "Things worth showing next to it: `LAN only`, `In use`…",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reportedModel": {
+          "description": "The model as the printer reports it (`N7`), for a model the plugin doesn't know.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "reportedModel",
+        "address"
+      ]
+    }
+  }
+}

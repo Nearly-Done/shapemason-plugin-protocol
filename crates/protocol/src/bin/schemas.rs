@@ -27,6 +27,7 @@ fn main() {
         ("purge.schema.json", schema::<PurgeResult>()),
         ("export.schema.json", schema::<ExportResult>()),
         ("import.schema.json", schema::<ImportResult>()),
+        ("discover.schema.json", schema::<DiscoverResult>()),
     ];
     let mut stale = vec![];
     for (name, text) in files {

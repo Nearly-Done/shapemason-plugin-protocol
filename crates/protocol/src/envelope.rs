@@ -4,7 +4,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::methods::{ExportParams, ImportParams, MachineParams, PurgeParams};
+use crate::methods::{DiscoverParams, ExportParams, ImportParams, MachineParams, PurgeParams};
 
 /// One request from the app to a plugin.
 ///
@@ -39,6 +39,8 @@ pub enum Call {
     Export(Box<ExportParams>),
     /// A project file read back into a job. Returns [`crate::ImportResult`].
     Import(ImportParams),
+    /// Printers on the local network (capability `discovery`). Returns [`crate::DiscoverResult`].
+    Discover(DiscoverParams),
 }
 
 impl Call {
@@ -52,6 +54,7 @@ impl Call {
             Call::Purge(_) => "purge",
             Call::Export(_) => "export",
             Call::Import(_) => "import",
+            Call::Discover(_) => "discover",
         }
     }
 }

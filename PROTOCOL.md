@@ -30,8 +30,9 @@ The host always calls `manifest` first and calls only the methods the manifest l
 | `purge` | `machine`, `slots` | `matrix`: n×n in mm³ for the n slots, row = from, column = to |
 | `export` | `job`, `files`, `format`, `output`?, `slicerVersion`? | `file` (the project written), `warnings` |
 | `import` | `file`, `meshDir`? | `job`, `files`, `warnings`: a job read from a slicer project (defined, not yet used) |
+| `discover` | `timeoutMs`? | `printers`: those found on the local network, each with `id` (its serial), `name`, `model` (a `machines` model, when known), `reportedModel`, `address` and `notes`. Offered under the capability `discovery` |
 
-`discovery` (finding printers on the network) is reserved.
+`discover` listens for up to `timeoutMs` (the plugin's default when absent, a few seconds) and answers with every printer heard, once each. It only listens and reads what printers announce: it never connects to a printer, signs in, or sends one anything. A printer doesn't report its nozzle, so `model` names a model, not a machine; the host picks the machine with the user. A plugin in a browser can't listen, so it leaves `discovery` out.
 
 ### Files
 

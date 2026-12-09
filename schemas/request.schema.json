@@ -136,6 +136,23 @@
         "method",
         "params"
       ]
+    },
+    {
+      "description": "Printers on the local network (capability `discovery`). Returns [`crate::DiscoverResult`].",
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "const": "discover"
+        },
+        "params": {
+          "$ref": "#/$defs/DiscoverParams"
+        }
+      },
+      "required": [
+        "method",
+        "params"
+      ]
     }
   ],
   "required": [
@@ -184,6 +201,21 @@
         "value",
         "by"
       ]
+    },
+    "DiscoverParams": {
+      "description": "`discover`: how long to listen, at most.",
+      "type": "object",
+      "properties": {
+        "timeoutMs": {
+          "description": "Milliseconds to listen before answering. Absent: the plugin's own default (a few seconds).",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        }
+      }
     },
     "Empty": {
       "description": "An empty `params` object.",
