@@ -12,3 +12,6 @@ workspace = true
 [dependencies]
 shapesetter-protocol.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+shapesetter-plugin-minimal = { path = "../../examples/minimal-plugin" }

@@ -84,6 +84,15 @@ pub fn handle(plugin: &mut dyn Plugin, line: &str) -> Response {
     }
 }
 
+/// Answer one request message: the request as JSON text in, the response as JSON text out, no
+/// newline either side. This is the whole of a plugin's side of the message transport (a browser
+/// worker calls it from its `onmessage` handler and posts the result back), and it needs nothing
+/// from the browser, so a plugin built for wasm can export it as is.
+pub fn handle_message(plugin: &mut dyn Plugin, message: &str) -> String {
+    let resp = handle(plugin, message);
+    serde_json::to_string(&resp).expect("a response always serialises")
+}
+
 /// Read requests from `input` and write responses to `output` until `input` ends.
 pub fn serve(plugin: &mut dyn Plugin, input: impl BufRead, mut output: impl Write) -> std::io::Result<()> {
     for line in input.lines() {
@@ -136,6 +145,13 @@ mod tests {
         assert_eq!(r.error.unwrap().code, ErrorCode::UnsupportedProtocol);
         let r = handle(&mut Tiny, r#"{"protocol":1,"id":10,"method":"presets","params":{}}"#);
         assert_eq!((r.id, r.error.unwrap().code), (10, ErrorCode::InvalidRequest));
+    }
+
+    #[test]
+    fn message_in_message_out() {
+        let out = handle_message(&mut Tiny, r#"{"protocol":1,"id":5,"method":"manifest","params":{}}"#);
+        assert!(!out.contains('\n'));
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&out).unwrap()["id"], 5);
     }
 
     #[test]

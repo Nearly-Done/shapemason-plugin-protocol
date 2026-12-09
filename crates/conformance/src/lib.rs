@@ -4,8 +4,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use shapesetter_protocol::client::{ClientError, ProcessClient};
+use shapesetter_protocol::client::{Client, ClientError, MemoryTransport, ProcessClient, Transport};
 use shapesetter_protocol::envelope::Empty;
+use shapesetter_protocol::serve::Plugin;
 use shapesetter_protocol::*;
 
 /// One check's outcome.
@@ -40,14 +41,25 @@ fn ensure(cond: bool, msg: impl Into<String>) -> Result<(), String> {
 
 /// Run every check against the plugin program at `program`, writing scratch files under `scratch`.
 pub fn run(program: &Path, scratch: &Path) -> Report {
-    let mut report = Report::default();
-    let mut client = match ProcessClient::spawn(program) {
-        Ok(c) => c,
+    match ProcessClient::spawn(program) {
+        Ok(client) => run_with(client, scratch),
         Err(e) => {
+            let mut report = Report::default();
             report.record("start", Err(e.to_string()));
-            return report;
+            report
         }
-    };
+    }
+}
+
+/// Run every check against a plugin in this process, reached over the in-memory message channel
+/// that stands in for a browser worker.
+pub fn run_in_memory<P: Plugin + Send + 'static>(plugin: P, scratch: &Path) -> Report {
+    run_with(Client::new(MemoryTransport::start(plugin)), scratch)
+}
+
+/// Run every check against a plugin reached over any transport.
+pub fn run_with<T: Transport>(mut client: Client<T>, scratch: &Path) -> Report {
+    let mut report = Report::default();
 
     let manifest: Option<Manifest> = client.call(Call::Manifest(Empty {})).ok();
     let ok = report.record(
@@ -249,7 +261,7 @@ fn check_manifest(m: &Manifest) -> Result<(), String> {
     )
 }
 
-fn check_envelope(client: &mut ProcessClient) -> Result<String, String> {
+fn check_envelope<T: Transport>(client: &mut Client<T>) -> Result<String, String> {
     // A request naming nothing real gets an error and no result. (Wrong protocol versions are
     // covered by the request loop's own tests: the client always sends its own version.)
     match client.send(Call::Presets(MachineParams { machine: "\u{0}no such machine".into() })) {

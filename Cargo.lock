@@ -142,6 +142,7 @@ name = "shapesetter-plugin-conformance"
 version = "0.2.0"
 dependencies = [
  "serde_json",
+ "shapesetter-plugin-minimal",
  "shapesetter-protocol",
 ]
 
