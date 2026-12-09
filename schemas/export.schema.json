@@ -20,7 +20,7 @@
   ],
   "$defs": {
     "FileRef": {
-      "description": "A file: a path on the machine both programs run on, or its bytes inline as base64.\n\nNative apps pass paths; the web, where a plugin runs in its own worker, passes bytes.",
+      "description": "A file: a path on the machine both programs run on, or its bytes inline as base64.\n\nA native host passes paths. A web host, where a plugin runs in its own worker with no file\nsystem, always sends files inline and never gives an output path, and the plugin returns its\nfiles inline too.",
       "anyOf": [
         {
           "type": "object",

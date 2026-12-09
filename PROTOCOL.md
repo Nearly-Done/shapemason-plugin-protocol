@@ -51,6 +51,8 @@ The host always calls `manifest` first and calls only the methods the manifest l
 
 A file is `{"path":"/abs/path"}` where the plugin can read and write the file system, or `{"base64":"…"}` where it can't (the browser). In `export`, `files` maps each object's `mesh` key to a binary STL; `output` is the path to write, or left out to get the file back inline as `base64`. `format` is an id from the manifest's `exportFormats`. `slicerVersion` is the installed slicer's version when the host knows it, so the file names the version the slicer expects.
 
+A native host sends meshes as paths and gives `output`; a web host always sends them inline and never gives `output`, and the plugin returns the project inline. The conformance checks run in either mode to match (`shapesetter-plugin-conformance` takes `--inline` for the web one; see [spec/conformance.md](spec/conformance.md)).
+
 ## The job
 
 The job is what the user is printing and every setting they changed, independent of any slicer. Its schema is [`schemas/job.schema.json`](schemas/job.schema.json); `schema` is 1.
