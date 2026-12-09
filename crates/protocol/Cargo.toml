@@ -1,0 +1,20 @@
+[package]
+name = "shapesetter-protocol"
+description = "Types for the ShapeSetter plugin protocol: requests, replies, machine profiles and the job file"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+schemars.workspace = true
+
+[[bin]]
+name = "shapesetter-protocol-schemas"
+path = "src/bin/schemas.rs"

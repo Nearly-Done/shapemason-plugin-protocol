@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = ["crates/protocol", "crates/conformance", "examples/minimal-plugin"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/Nearly-Done/shapesetter-plugin-protocol"
+publish = false
+
+[workspace.dependencies]
+shapesetter-protocol = { path = "crates/protocol" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+schemars = "1"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }

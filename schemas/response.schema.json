@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Response",
+  "description": "One response from a plugin: `result` on success, `error` otherwise, never both.",
+  "type": "object",
+  "properties": {
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorBody"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "id": {
+      "description": "The request's id.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "result": {
+      "description": "The method's result, shaped by the method (see [`Call`])."
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "$defs": {
+    "ErrorBody": {
+      "description": "Why a request failed.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "message": {
+          "description": "A sentence for the user, in plain words.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ]
+    },
+    "ErrorCode": {
+      "oneOf": [
+        {
+          "description": "The line was not a request this protocol defines.",
+          "type": "string",
+          "const": "invalidRequest"
+        },
+        {
+          "description": "The request asked for a protocol version the plugin doesn't speak.",
+          "type": "string",
+          "const": "unsupportedProtocol"
+        },
+        {
+          "description": "The plugin doesn't offer this method (it is not in its manifest's capabilities).",
+          "type": "string",
+          "const": "unsupportedMethod"
+        },
+        {
+          "description": "The parameters name something the plugin doesn't know, or break a rule.",
+          "type": "string",
+          "const": "invalidParams"
+        },
+        {
+          "description": "The plugin failed.",
+          "type": "string",
+          "const": "internal"
+        }
+      ]
+    }
+  }
+}

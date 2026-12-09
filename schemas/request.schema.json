@@ -1,0 +1,541 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Request",
+  "description": "One request from the app to a plugin.\n\n```json\n{\"protocol\":1,\"id\":3,\"method\":\"presets\",\"params\":{\"machine\":\"bambu-p2s-0.4\"}}\n```",
+  "type": "object",
+  "properties": {
+    "id": {
+      "description": "Chosen by the app; the response carries it back.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "protocol": {
+      "description": "The protocol version the app speaks ([`crate::PROTOCOL_VERSION`]).",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "oneOf": [
+    {
+      "description": "Who the plugin is and what it can do. Every plugin answers it. Returns [`crate::Manifest`].",
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "const": "manifest"
+        },
+        "params": {
+          "$ref": "#/$defs/Empty"
+        }
+      },
+      "required": [
+        "method",
+        "params"
+      ]
+    },
+    {
+      "description": "The printers the plugin knows. Returns [`crate::MachinesResult`].",
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "const": "machines"
+        },
+        "params": {
+          "$ref": "#/$defs/Empty"
+        }
+      },
+      "required": [
+        "method",
+        "params"
+      ]
+    },
+    {
+      "description": "The process and material presets for one machine. Returns [`crate::PresetsResult`].",
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "const": "presets"
+        },
+        "params": {
+          "$ref": "#/$defs/MachineParams"
+        }
+      },
+      "required": [
+        "method",
+        "params"
+      ]
+    },
+    {
+      "description": "How catalogue settings map onto the slicer's own. Returns [`crate::SettingMapResult`].",
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "const": "settingMap"
+        },
+        "params": {
+          "$ref": "#/$defs/MachineParams"
+        }
+      },
+      "required": [
+        "method",
+        "params"
+      ]
+    },
+    {
+      "description": "Purge volumes between the job's materials. Returns [`crate::PurgeResult`].",
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "const": "purge"
+        },
+        "params": {
+          "$ref": "#/$defs/PurgeParams"
+        }
+      },
+      "required": [
+        "method",
+        "params"
+      ]
+    },
+    {
+      "description": "A project file from a job. Returns [`crate::ExportResult`].",
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "const": "export"
+        },
+        "params": {
+          "$ref": "#/$defs/ExportParams"
+        }
+      },
+      "required": [
+        "method",
+        "params"
+      ]
+    },
+    {
+      "description": "A project file read back into a job. Returns [`crate::ImportResult`].",
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "const": "import"
+        },
+        "params": {
+          "$ref": "#/$defs/ImportParams"
+        }
+      },
+      "required": [
+        "method",
+        "params"
+      ]
+    }
+  ],
+  "required": [
+    "protocol",
+    "id"
+  ],
+  "$defs": {
+    "Author": {
+      "description": "Who made a change.",
+      "type": "string",
+      "enum": [
+        "user",
+        "claude",
+        "rules",
+        "import"
+      ]
+    },
+    "Change": {
+      "description": "One setting changed from the base presets, at a scope.",
+      "type": "object",
+      "properties": {
+        "by": {
+          "$ref": "#/$defs/Author"
+        },
+        "reason": {
+          "description": "One sentence on why, shown to people.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "setting": {
+          "description": "Catalogue id (`infill.density`).",
+          "type": "string"
+        },
+        "value": {
+          "description": "Number, string or boolean, as the catalogue entry's type says. Percentages are numbers (25)."
+        }
+      },
+      "required": [
+        "setting",
+        "scope",
+        "value",
+        "by"
+      ]
+    },
+    "Empty": {
+      "description": "An empty `params` object.",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "ExportParams": {
+      "description": "`export`.",
+      "type": "object",
+      "properties": {
+        "files": {
+          "description": "The meshes the job's objects name, by key.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/FileRef"
+          },
+          "default": {}
+        },
+        "format": {
+          "description": "A format id from the manifest's `exportFormats`.",
+          "type": "string"
+        },
+        "job": {
+          "$ref": "#/$defs/Job"
+        },
+        "output": {
+          "description": "Where to write the project. Absent: return it inline.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "slicerVersion": {
+          "description": "The version of the slicer that will open it, when the app knows it (read from the installed\napp), so the file names the version the slicer expects.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "job",
+        "format"
+      ]
+    },
+    "FileRef": {
+      "description": "A file: a path on the machine both programs run on, or its bytes inline as base64.\n\nNative apps pass paths; the web, where a plugin runs in its own worker, passes bytes.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "base64": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "base64"
+          ]
+        }
+      ]
+    },
+    "ImportParams": {
+      "description": "`import`.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "$ref": "#/$defs/FileRef"
+        },
+        "meshDir": {
+          "description": "A directory to write the meshes into. Absent: return them inline.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "file"
+      ]
+    },
+    "Job": {
+      "description": "A print job: a machine, base presets, objects, and a list of changes against the presets.\n\nSettings are named by ShapeSetter catalogue id (`walls.count`), never by a slicer's own key: the\nplugin maps them (its `settingMap` says how).",
+      "type": "object",
+      "properties": {
+        "changes": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Change"
+          }
+        },
+        "machine": {
+          "$ref": "#/$defs/JobMachine"
+        },
+        "objects": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/JobObject"
+          }
+        },
+        "presets": {
+          "$ref": "#/$defs/JobPresets"
+        },
+        "schema": {
+          "description": "[`crate::JOB_SCHEMA`].",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "title": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      "required": [
+        "schema",
+        "machine",
+        "presets"
+      ]
+    },
+    "JobMachine": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The plugin's machine id.",
+          "type": "string"
+        },
+        "plate": {
+          "description": "The plate id; the machine's first plate when absent.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "plugin": {
+          "description": "The plugin's manifest id (`bambu`).",
+          "type": "string"
+        },
+        "slots": {
+          "description": "The loaded filaments, slot 1 first.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Slot"
+          }
+        }
+      },
+      "required": [
+        "plugin",
+        "id",
+        "slots"
+      ]
+    },
+    "JobObject": {
+      "description": "One object on the plate.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Stable within the job; changes scoped to the object name it.",
+          "type": "string"
+        },
+        "mesh": {
+          "description": "The key of its mesh in the request's `files`: binary STL, in mm, resting on Z = 0 and\ncentred on X/Y = 0.",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "position": {
+          "description": "Where it sits on the bed: X and Y of its centre in mm, in the plate's coordinates. Absent:\nthe plugin lays the objects out in a row across the middle of the plate.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        "rotationZ": {
+          "description": "Turn about Z, degrees, counter-clockwise from above.",
+          "type": "number",
+          "format": "double"
+        },
+        "slot": {
+          "description": "The filament slot it prints with, from 1.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "mesh",
+        "slot"
+      ]
+    },
+    "JobPresets": {
+      "type": "object",
+      "properties": {
+        "process": {
+          "description": "The process preset id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "process"
+      ]
+    },
+    "MachineParams": {
+      "description": "`presets` and `settingMap` take the machine they are about.",
+      "type": "object",
+      "properties": {
+        "machine": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "machine"
+      ]
+    },
+    "PurgeParams": {
+      "description": "`purge`: the filaments in the order of the job's slots.",
+      "type": "object",
+      "properties": {
+        "machine": {
+          "type": "string"
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Slot"
+          }
+        }
+      },
+      "required": [
+        "machine",
+        "slots"
+      ]
+    },
+    "Scope": {
+      "description": "Where a change applies.",
+      "oneOf": [
+        {
+          "description": "The whole job.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "global"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "One filament slot, from 1.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "slot"
+            },
+            "slot": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "slot"
+          ]
+        },
+        {
+          "description": "One object, by [`JobObject::id`].",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "object"
+            },
+            "object": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "object"
+          ]
+        },
+        {
+          "description": "One object between two heights, mm from its base.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "heightRange"
+            },
+            "maxZ": {
+              "type": "number",
+              "format": "double"
+            },
+            "minZ": {
+              "type": "number",
+              "format": "double"
+            },
+            "object": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "object",
+            "minZ",
+            "maxZ"
+          ]
+        }
+      ]
+    },
+    "Slot": {
+      "description": "One loaded filament.",
+      "type": "object",
+      "properties": {
+        "colour": {
+          "description": "`#RRGGBB` or `#RRGGBBAA`.",
+          "type": "string"
+        },
+        "material": {
+          "description": "The material preset id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "material",
+        "colour"
+      ]
+    }
+  }
+}

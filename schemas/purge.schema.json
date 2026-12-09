@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PurgeResult",
+  "type": "object",
+  "properties": {
+    "matrix": {
+      "description": "mm³ purged changing from row's slot to column's slot; 0 on the diagonal.",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number",
+          "format": "double"
+        }
+      }
+    }
+  },
+  "required": [
+    "matrix"
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SettingMapResult",
+  "description": "`settingMap`.",
+  "type": "object",
+  "properties": {
+    "settings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SettingMapping"
+      }
+    }
+  },
+  "required": [
+    "settings"
+  ],
+  "$defs": {
+    "SettingMapping": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Catalogue id.",
+          "type": "string"
+        },
+        "keys": {
+          "description": "The slicer's keys it writes. Empty when the slicer can't express it.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "options": {
+          "description": "Allowed values for a choice, when the slicer offers fewer than the catalogue.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "scopes": {
+          "description": "The scopes the slicer accepts it at (`global`, `slot`, `object`, `heightRange`).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "keys",
+        "scopes"
+      ]
+    }
+  }
+}

@@ -1,0 +1,318 @@
+//! The conformance checks: start a plugin, ask it everything its manifest says it answers, and
+//! check every reply against the protocol. `shapesetter-plugin-conformance <program>` runs them.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+
+use shapesetter_protocol::client::{ClientError, ProcessClient};
+use shapesetter_protocol::envelope::Empty;
+use shapesetter_protocol::*;
+
+/// One check's outcome.
+#[derive(Debug)]
+pub struct Check {
+    pub name: String,
+    pub passed: bool,
+    pub detail: String,
+}
+
+#[derive(Debug, Default)]
+pub struct Report {
+    pub checks: Vec<Check>,
+}
+
+impl Report {
+    pub fn passed(&self) -> bool {
+        self.checks.iter().all(|c| c.passed)
+    }
+
+    fn record(&mut self, name: &str, outcome: Result<String, String>) -> bool {
+        let passed = outcome.is_ok();
+        let detail = outcome.unwrap_or_else(|e| e);
+        self.checks.push(Check { name: name.into(), passed, detail });
+        passed
+    }
+}
+
+fn ensure(cond: bool, msg: impl Into<String>) -> Result<(), String> {
+    if cond { Ok(()) } else { Err(msg.into()) }
+}
+
+/// Run every check against the plugin program at `program`, writing scratch files under `scratch`.
+pub fn run(program: &Path, scratch: &Path) -> Report {
+    let mut report = Report::default();
+    let mut client = match ProcessClient::spawn(program) {
+        Ok(c) => c,
+        Err(e) => {
+            report.record("start", Err(e.to_string()));
+            return report;
+        }
+    };
+
+    let manifest: Option<Manifest> = client.call(Call::Manifest(Empty {})).ok();
+    let ok = report.record(
+        "manifest",
+        match &manifest {
+            None => Err("manifest failed or doesn't match the protocol".into()),
+            Some(m) => check_manifest(m).map(|_| format!("{} {} ({})", m.name, m.version, m.licence)),
+        },
+    );
+    let Some(manifest) = manifest.filter(|_| ok) else { return report };
+    let caps: BTreeSet<Capability> = manifest.capabilities.iter().copied().collect();
+
+    report.record("envelope", check_envelope(&mut client));
+
+    // What a plugin doesn't offer, it must refuse with unsupportedMethod.
+    let probes: [(Capability, Call); 4] = [
+        (Capability::Machines, Call::Machines(Empty {})),
+        (Capability::Presets, Call::Presets(MachineParams { machine: String::new() })),
+        (Capability::SettingMap, Call::SettingMap(MachineParams { machine: String::new() })),
+        (Capability::Purge, Call::Purge(PurgeParams { machine: String::new(), slots: vec![] })),
+    ];
+    for (cap, call) in probes {
+        if !caps.contains(&cap) {
+            let name = format!("refuses {}", call.method());
+            let outcome = match client.send(call) {
+                Ok(Response { error: Some(e), .. }) if e.code == ErrorCode::UnsupportedMethod => Ok("refused".into()),
+                Ok(_) => Err("answered a method its manifest doesn't list, or refused it with the wrong code".into()),
+                Err(e) => Err(e.to_string()),
+            };
+            report.record(&name, outcome);
+        }
+    }
+
+    if !caps.contains(&Capability::Machines) {
+        return report;
+    }
+    let machines = client.call::<MachinesResult>(Call::Machines(Empty {}));
+    let machines = match machines {
+        Ok(m) => m.machines,
+        Err(e) => {
+            report.record("machines", Err(e.to_string()));
+            return report;
+        }
+    };
+    if !report.record("machines", check_machines(&machines).map(|_| format!("{} machines", machines.len()))) {
+        return report;
+    }
+    let machine = &machines[0];
+
+    let mut slots = vec![];
+    let mut process = machine.default_process.clone();
+    if caps.contains(&Capability::Presets) {
+        match client.call::<PresetsResult>(Call::Presets(MachineParams { machine: machine.id.clone() })) {
+            Ok(p) => {
+                let outcome = check_presets(machine, &p);
+                if outcome.is_ok() {
+                    process = process.or_else(|| p.process.first().map(|x| x.id.clone()));
+                    let mats: Vec<&MaterialPreset> = machine
+                        .default_materials
+                        .iter()
+                        .filter_map(|id| p.materials.iter().find(|m| &m.id == id))
+                        .chain(p.materials.iter().filter(|m| !m.support))
+                        .take(2)
+                        .collect();
+                    let colours = ["#FF6A13", "#2850E0"];
+                    slots = mats
+                        .iter()
+                        .zip(colours)
+                        .map(|(m, c)| Slot { material: m.id.clone(), colour: c.into() })
+                        .collect();
+                }
+                report.record(
+                    "presets",
+                    outcome.map(|_| format!("{} process, {} materials", p.process.len(), p.materials.len())),
+                );
+            }
+            Err(e) => {
+                report.record("presets", Err(e.to_string()));
+            }
+        }
+    }
+
+    if caps.contains(&Capability::SettingMap) {
+        let outcome = client
+            .call::<SettingMapResult>(Call::SettingMap(MachineParams { machine: machine.id.clone() }))
+            .map_err(|e| e.to_string())
+            .and_then(|m| {
+                let ids: BTreeSet<&str> = m.settings.iter().map(|s| s.id.as_str()).collect();
+                ensure(ids.len() == m.settings.len(), "setting ids repeat")?;
+                Ok(format!("{} settings mapped", m.settings.len()))
+            });
+        report.record("settingMap", outcome);
+    }
+
+    if caps.contains(&Capability::Purge) && !slots.is_empty() {
+        let n = slots.len();
+        let outcome = client
+            .call::<PurgeResult>(Call::Purge(PurgeParams { machine: machine.id.clone(), slots: slots.clone() }))
+            .map_err(|e| e.to_string())
+            .and_then(|r| {
+                ensure(r.matrix.len() == n && r.matrix.iter().all(|row| row.len() == n), "matrix is not n×n")?;
+                ensure((0..n).all(|i| r.matrix[i][i] == 0.0), "diagonal is not 0")?;
+                ensure(r.matrix.iter().flatten().all(|v| v.is_finite() && *v >= 0.0), "negative or non-finite volume")?;
+                Ok(format!("{n}×{n}"))
+            });
+        report.record("purge", outcome);
+    }
+
+    if caps.contains(&Capability::Export) {
+        let Some(process) = process else {
+            report.record("export", Err("no process preset to export with".into()));
+            return report;
+        };
+        if slots.is_empty() {
+            report.record("export", Err("no material presets to export with".into()));
+            return report;
+        }
+        let _ = std::fs::create_dir_all(scratch);
+        let mesh = scratch.join("cube.stl");
+        if let Err(e) = std::fs::write(&mesh, cube_stl(20.0)) {
+            report.record("export", Err(e.to_string()));
+            return report;
+        }
+        let job = Job {
+            schema: JOB_SCHEMA,
+            title: "Conformance".into(),
+            machine: JobMachine { plugin: manifest.id.clone(), id: machine.id.clone(), plate: None, slots },
+            presets: JobPresets { process },
+            objects: vec![JobObject {
+                id: "cube".into(),
+                name: "Cube".into(),
+                mesh: "cube".into(),
+                slot: 1,
+                position: None,
+                rotation_z: 0.0,
+            }],
+            changes: vec![],
+        };
+        for format in &manifest.export_formats {
+            let out = scratch.join(format!("conformance.{}", format.extension));
+            let files = BTreeMap::from([("cube".to_string(), FileRef::path(mesh.display().to_string()))]);
+            let params = ExportParams {
+                job: job.clone(),
+                files: files.clone(),
+                format: format.id.clone(),
+                output: Some(out.display().to_string()),
+                slicer_version: None,
+            };
+            let outcome =
+                client.call::<ExportResult>(Call::Export(Box::new(params))).map_err(|e| e.to_string()).and_then(|r| {
+                    let bytes = r.file.read()?;
+                    ensure(!bytes.is_empty(), "exported file is empty")?;
+                    Ok(format!("{} bytes", bytes.len()))
+                });
+            report.record(&format!("export {} to a path", format.id), outcome);
+            let params =
+                ExportParams { job: job.clone(), files, format: format.id.clone(), output: None, slicer_version: None };
+            let outcome =
+                client.call::<ExportResult>(Call::Export(Box::new(params))).map_err(|e| e.to_string()).and_then(|r| {
+                    ensure(
+                        matches!(r.file, FileRef::Inline { .. }),
+                        "no output path given, but the file didn't come back inline",
+                    )?;
+                    Ok("inline".into())
+                });
+            report.record(&format!("export {} inline", format.id), outcome);
+        }
+    }
+    report
+}
+
+fn check_manifest(m: &Manifest) -> Result<(), String> {
+    ensure(
+        !m.id.is_empty() && m.id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'),
+        "id must be lower-case letters, digits and -",
+    )?;
+    ensure(m.protocols.contains(&PROTOCOL_VERSION), format!("doesn't speak protocol {PROTOCOL_VERSION}"))?;
+    ensure(!m.licence.is_empty() && !m.source.is_empty(), "licence and source are required")?;
+    ensure(
+        m.capabilities.contains(&Capability::Export) == !m.export_formats.is_empty(),
+        "export needs exportFormats, and exportFormats need export",
+    )
+}
+
+fn check_envelope(client: &mut ProcessClient) -> Result<String, String> {
+    // A request naming nothing real gets an error and no result. (Wrong protocol versions are
+    // covered by the request loop's own tests: the client always sends its own version.)
+    match client.send(Call::Presets(MachineParams { machine: "\u{0}no such machine".into() })) {
+        Ok(Response { error: Some(_), result: None, .. }) => Ok("errors carry no result".into()),
+        Ok(Response { result: Some(_), error: None, .. }) => {
+            Err("answered a request for a machine that can't exist".into())
+        }
+        Ok(_) => Err("a response must have exactly one of result and error".into()),
+        Err(ClientError::Plugin(_)) => Ok("refused".into()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+fn check_machines(machines: &[Machine]) -> Result<(), String> {
+    ensure(!machines.is_empty(), "no machines")?;
+    let ids: BTreeSet<&str> = machines.iter().map(|m| m.id.as_str()).collect();
+    ensure(ids.len() == machines.len(), "machine ids repeat")?;
+    for m in machines {
+        ensure(m.printable_area.len() >= 3, format!("{}: printable area needs 3 points", m.id))?;
+        ensure(!m.plates.is_empty(), format!("{}: no plates", m.id))?;
+        ensure(m.filament_slots >= 1, format!("{}: no filament slots", m.id))?;
+        ensure(
+            m.layer_height.min > 0.0 && m.layer_height.min <= m.layer_height.max,
+            format!("{}: bad layer heights", m.id),
+        )?;
+        ensure(m.build_volume.iter().all(|v| *v > 0.0), format!("{}: bad build volume", m.id))?;
+    }
+    Ok(())
+}
+
+fn check_presets(machine: &Machine, p: &PresetsResult) -> Result<(), String> {
+    ensure(!p.process.is_empty(), "no process presets")?;
+    ensure(!p.materials.is_empty(), "no material presets")?;
+    let procs: BTreeSet<&str> = p.process.iter().map(|x| x.id.as_str()).collect();
+    let mats: BTreeSet<&str> = p.materials.iter().map(|x| x.id.as_str()).collect();
+    ensure(procs.len() == p.process.len() && mats.len() == p.materials.len(), "preset ids repeat")?;
+    if let Some(d) = &machine.default_process {
+        ensure(procs.contains(d.as_str()), format!("default process {d} isn't among the presets"))?;
+    }
+    for d in &machine.default_materials {
+        ensure(mats.contains(d.as_str()), format!("default material {d} isn't among the presets"))?;
+    }
+    Ok(())
+}
+
+/// A closed cube, `size` mm, as binary STL resting on Z = 0 and centred on X/Y.
+pub fn cube_stl(size: f32) -> Vec<u8> {
+    let h = size / 2.0;
+    let v = |x: i32, y: i32, z: i32| [x as f32 * h, y as f32 * h, if z > 0 { size } else { 0.0 }];
+    let corners =
+        [v(-1, -1, 0), v(1, -1, 0), v(1, 1, 0), v(-1, 1, 0), v(-1, -1, 1), v(1, -1, 1), v(1, 1, 1), v(-1, 1, 1)];
+    let tris = [
+        [0, 2, 1],
+        [0, 3, 2],
+        [4, 5, 6],
+        [4, 6, 7],
+        [0, 1, 5],
+        [0, 5, 4],
+        [1, 2, 6],
+        [1, 6, 5],
+        [2, 3, 7],
+        [2, 7, 6],
+        [3, 0, 4],
+        [3, 4, 7],
+    ];
+    let mut out = vec![0u8; 80];
+    out.extend_from_slice(&(tris.len() as u32).to_le_bytes());
+    for t in tris {
+        out.extend_from_slice(&[0u8; 12]);
+        for i in t {
+            for c in corners[i] {
+                out.extend_from_slice(&c.to_le_bytes());
+            }
+        }
+        out.extend_from_slice(&[0u8; 2]);
+    }
+    out
+}
+
+/// A scratch directory under the system's temporary directory.
+pub fn scratch_dir(tag: &str) -> PathBuf {
+    std::env::temp_dir().join(format!("shapesetter-conformance-{tag}-{}", std::process::id()))
+}

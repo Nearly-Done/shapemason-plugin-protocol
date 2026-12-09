@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ExportResult",
+  "type": "object",
+  "properties": {
+    "file": {
+      "$ref": "#/$defs/FileRef"
+    },
+    "warnings": {
+      "description": "Things the user should know: a setting the slicer can't take, an object off the plate.",
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "file"
+  ],
+  "$defs": {
+    "FileRef": {
+      "description": "A file: a path on the machine both programs run on, or its bytes inline as base64.\n\nNative apps pass paths; the web, where a plugin runs in its own worker, passes bytes.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "base64": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "base64"
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PresetsResult",
+  "description": "`presets`.",
+  "type": "object",
+  "properties": {
+    "materials": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/MaterialPreset"
+      }
+    },
+    "process": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ProcessPreset"
+      }
+    }
+  },
+  "required": [
+    "process",
+    "materials"
+  ],
+  "$defs": {
+    "MaterialPreset": {
+      "description": "A filament preset.",
+      "type": "object",
+      "properties": {
+        "filamentId": {
+          "description": "The vendor's own filament id where it has one (Bambu's `GFA00`), which printers report for\nloaded spools.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "material": {
+          "description": "`PLA`, `PETG`, `TPU`…",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "nozzleTemperature": {
+          "description": "Nozzle temperature range, °C.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        "support": {
+          "description": "A filament made to print supports.",
+          "type": "boolean",
+          "default": false
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "vendor": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "material",
+        "vendor",
+        "values"
+      ]
+    },
+    "ProcessPreset": {
+      "description": "A quality preset (layer height, speeds, walls…).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "values": {
+          "description": "Its values for the catalogue settings the plugin maps, by catalogue id.",
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "values"
+      ]
+    }
+  }
+}

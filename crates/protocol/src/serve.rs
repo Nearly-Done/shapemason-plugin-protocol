@@ -1,0 +1,144 @@
+//! A ready-made request loop for plugins written in Rust. Implement [`Plugin`] and call [`serve`]
+//! from `main`; any other language reads and writes the same lines itself.
+
+use std::io::{BufRead, Write};
+
+use crate::PROTOCOL_VERSION;
+use crate::envelope::{Call, ErrorCode, Request, Response};
+use crate::manifest::Manifest;
+use crate::methods::*;
+
+/// A method's failure: its code and a sentence for the user.
+pub type Failure = (ErrorCode, String);
+pub type Answer<T> = Result<T, Failure>;
+
+/// Shorthand for an [`ErrorCode::InvalidParams`] failure.
+pub fn invalid(message: impl Into<String>) -> Failure {
+    (ErrorCode::InvalidParams, message.into())
+}
+
+fn unsupported<T>(method: &str) -> Answer<T> {
+    Err((ErrorCode::UnsupportedMethod, format!("this plugin does not offer {method}")))
+}
+
+/// What a plugin answers. Methods it doesn't offer keep the default, which refuses them.
+pub trait Plugin {
+    fn manifest(&self) -> Manifest;
+    fn machines(&mut self) -> Answer<MachinesResult> {
+        unsupported("machines")
+    }
+    fn presets(&mut self, _p: MachineParams) -> Answer<PresetsResult> {
+        unsupported("presets")
+    }
+    fn setting_map(&mut self, _p: MachineParams) -> Answer<SettingMapResult> {
+        unsupported("settingMap")
+    }
+    fn purge(&mut self, _p: PurgeParams) -> Answer<PurgeResult> {
+        unsupported("purge")
+    }
+    fn export(&mut self, _p: ExportParams) -> Answer<ExportResult> {
+        unsupported("export")
+    }
+    fn import(&mut self, _p: ImportParams) -> Answer<ImportResult> {
+        unsupported("import")
+    }
+}
+
+/// Answer one request line.
+pub fn handle(plugin: &mut dyn Plugin, line: &str) -> Response {
+    // The id first, so even a request with bad params is answered under its own id.
+    let id = serde_json::from_str::<serde_json::Value>(line)
+        .ok()
+        .and_then(|v| v.get("id").and_then(|i| i.as_u64()))
+        .unwrap_or(0);
+    let req: Request = match serde_json::from_str(line) {
+        Ok(r) => r,
+        Err(e) => return Response::err(id, ErrorCode::InvalidRequest, format!("not a protocol request: {e}")),
+    };
+    if req.protocol != PROTOCOL_VERSION {
+        return Response::err(
+            req.id,
+            ErrorCode::UnsupportedProtocol,
+            format!("protocol {} asked; this plugin speaks {PROTOCOL_VERSION}", req.protocol),
+        );
+    }
+    fn reply<T: serde::Serialize>(id: u64, a: Answer<T>) -> Response {
+        match a {
+            Ok(r) => Response::ok(id, r),
+            Err((code, message)) => Response::err(id, code, message),
+        }
+    }
+    let id = req.id;
+    match req.call {
+        Call::Manifest(_) => Response::ok(id, plugin.manifest()),
+        Call::Machines(_) => reply(id, plugin.machines()),
+        Call::Presets(p) => reply(id, plugin.presets(p)),
+        Call::SettingMap(p) => reply(id, plugin.setting_map(p)),
+        Call::Purge(p) => reply(id, plugin.purge(p)),
+        Call::Export(p) => reply(id, plugin.export(*p)),
+        Call::Import(p) => reply(id, plugin.import(p)),
+    }
+}
+
+/// Read requests from `input` and write responses to `output` until `input` ends.
+pub fn serve(plugin: &mut dyn Plugin, input: impl BufRead, mut output: impl Write) -> std::io::Result<()> {
+    for line in input.lines() {
+        let line = line?;
+        if line.trim().is_empty() {
+            continue;
+        }
+        let resp = handle(plugin, &line);
+        serde_json::to_writer(&mut output, &resp)?;
+        output.write_all(b"\n")?;
+        output.flush()?;
+    }
+    Ok(())
+}
+
+/// [`serve`] over standard input and output: the whole of a Rust plugin's `main`.
+pub fn serve_stdio(plugin: &mut dyn Plugin) -> std::io::Result<()> {
+    serve(plugin, std::io::stdin().lock(), std::io::stdout().lock())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Capability, Manifest};
+
+    struct Tiny;
+    impl Plugin for Tiny {
+        fn manifest(&self) -> Manifest {
+            Manifest {
+                id: "tiny".into(),
+                name: "Tiny".into(),
+                version: "0.0.0".into(),
+                licence: "MIT".into(),
+                source: "-".into(),
+                protocols: vec![1],
+                capabilities: vec![Capability::Machines],
+                export_formats: vec![],
+            }
+        }
+    }
+
+    #[test]
+    fn answers_manifest_and_refuses_the_rest() {
+        let r = handle(&mut Tiny, r#"{"protocol":1,"id":7,"method":"manifest","params":{}}"#);
+        assert_eq!(r.id, 7);
+        assert_eq!(r.result.unwrap()["id"], "tiny");
+        let r = handle(&mut Tiny, r#"{"protocol":1,"id":8,"method":"machines","params":{}}"#);
+        assert_eq!(r.error.unwrap().code, ErrorCode::UnsupportedMethod);
+        let r = handle(&mut Tiny, r#"{"protocol":2,"id":9,"method":"manifest","params":{}}"#);
+        assert_eq!(r.error.unwrap().code, ErrorCode::UnsupportedProtocol);
+        let r = handle(&mut Tiny, r#"{"protocol":1,"id":10,"method":"presets","params":{}}"#);
+        assert_eq!((r.id, r.error.unwrap().code), (10, ErrorCode::InvalidRequest));
+    }
+
+    #[test]
+    fn requests_round_trip() {
+        let req = Request { protocol: 1, id: 3, call: Call::Presets(MachineParams { machine: "m".into() }) };
+        let text = serde_json::to_string(&req).unwrap();
+        assert_eq!(text, r#"{"protocol":1,"id":3,"method":"presets","params":{"machine":"m"}}"#);
+        assert_eq!(serde_json::from_str::<Request>(&text).unwrap(), req);
+    }
+}

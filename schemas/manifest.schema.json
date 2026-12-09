@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Manifest",
+  "description": "The answer to `manifest`. The app lists each plugin's licence and source in its About window.",
+  "type": "object",
+  "properties": {
+    "capabilities": {
+      "description": "The methods it answers beyond `manifest`.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Capability"
+      }
+    },
+    "exportFormats": {
+      "description": "The project formats `export` can write, by id (`bambu-3mf`).",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ExportFormat"
+      }
+    },
+    "id": {
+      "description": "A short, stable id: lower-case letters, digits and `-` (`bambu`). Jobs name their plugin by it.",
+      "type": "string"
+    },
+    "licence": {
+      "description": "SPDX licence expression (`AGPL-3.0-only`).",
+      "type": "string"
+    },
+    "name": {
+      "description": "The name shown to people (`Bambu Lab`).",
+      "type": "string"
+    },
+    "protocols": {
+      "description": "The protocol versions it speaks.",
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "format": "uint32",
+        "minimum": 0
+      }
+    },
+    "source": {
+      "description": "Where its source can be had.",
+      "type": "string"
+    },
+    "version": {
+      "description": "The plugin's own version (semver).",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "version",
+    "licence",
+    "source",
+    "protocols",
+    "capabilities"
+  ],
+  "$defs": {
+    "Capability": {
+      "description": "One method a plugin may offer.",
+      "type": "string",
+      "enum": [
+        "machines",
+        "presets",
+        "settingMap",
+        "purge",
+        "export",
+        "import",
+        "discovery"
+      ]
+    },
+    "ExportFormat": {
+      "type": "object",
+      "properties": {
+        "extension": {
+          "description": "The file extension, without the dot.",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "description": "Shown to people (`Bambu Studio project`).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "extension"
+      ]
+    }
+  }
+}

@@ -1,0 +1,33 @@
+//! The ShapeSetter plugin protocol, version 1.
+//!
+//! A plugin is a separate program that adds one printer family or slicer to ShapeSetter. The app
+//! starts it and talks to it over standard input and output: one JSON [`Request`] per line in, one
+//! JSON [`Response`] per line out, until standard input closes. Nothing else is shared: no library
+//! is loaded, no memory is shared, so each plugin is a separate work under its own licence.
+//!
+//! [`PROTOCOL.md`](https://github.com/Nearly-Done/shapesetter-plugin-protocol/blob/main/PROTOCOL.md)
+//! describes the protocol in words; `schemas/` holds the same types as JSON Schema, generated from
+//! this crate (`cargo run --bin shapesetter-protocol-schemas`).
+
+pub mod client;
+pub mod envelope;
+pub mod files;
+pub mod job;
+pub mod machine;
+pub mod manifest;
+pub mod methods;
+pub mod serve;
+
+pub use envelope::{Call, ErrorBody, ErrorCode, Request, Response};
+pub use files::FileRef;
+pub use job::{Author, Change, Job, JobMachine, JobObject, JobPresets, Scope, Slot};
+pub use machine::{Machine, Plate, Range};
+pub use manifest::{Capability, ExportFormat, Manifest};
+pub use methods::*;
+
+/// The protocol version this crate speaks. A request carries it; a plugin answers a request for a
+/// version it doesn't speak with [`ErrorCode::UnsupportedProtocol`].
+pub const PROTOCOL_VERSION: u32 = 1;
+
+/// The job file's schema version ([`Job::schema`]).
+pub const JOB_SCHEMA: u32 = 1;

@@ -1,0 +1,13 @@
+[package]
+name = "shapesetter-plugin-minimal"
+description = "The smallest ShapeSetter plugin: one made-up printer, no export"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+shapesetter-protocol.workspace = true

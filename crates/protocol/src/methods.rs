@@ -1,0 +1,150 @@
+//! Each method's parameters and result.
+
+use std::collections::BTreeMap;
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use crate::files::FileRef;
+use crate::job::{Job, Slot};
+use crate::machine::Machine;
+
+/// `presets` and `settingMap` take the machine they are about.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct MachineParams {
+    pub machine: String,
+}
+
+/// `machines`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct MachinesResult {
+    pub machines: Vec<Machine>,
+}
+
+/// `presets`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct PresetsResult {
+    pub process: Vec<ProcessPreset>,
+    pub materials: Vec<MaterialPreset>,
+}
+
+/// A quality preset (layer height, speeds, walls…).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ProcessPreset {
+    pub id: String,
+    pub name: String,
+    /// Its values for the catalogue settings the plugin maps, by catalogue id.
+    pub values: BTreeMap<String, Value>,
+}
+
+/// A filament preset.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct MaterialPreset {
+    pub id: String,
+    pub name: String,
+    /// `PLA`, `PETG`, `TPU`…
+    pub material: String,
+    pub vendor: String,
+    /// The vendor's own filament id where it has one (Bambu's `GFA00`), which printers report for
+    /// loaded spools.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub filament_id: Option<String>,
+    /// A filament made to print supports.
+    #[serde(default)]
+    pub support: bool,
+    /// Nozzle temperature range, °C.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nozzle_temperature: Option<[f64; 2]>,
+    pub values: BTreeMap<String, Value>,
+}
+
+/// `settingMap`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SettingMapResult {
+    pub settings: Vec<SettingMapping>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SettingMapping {
+    /// Catalogue id.
+    pub id: String,
+    /// The slicer's keys it writes. Empty when the slicer can't express it.
+    pub keys: Vec<String>,
+    /// The scopes the slicer accepts it at (`global`, `slot`, `object`, `heightRange`).
+    pub scopes: Vec<String>,
+    /// Allowed values for a choice, when the slicer offers fewer than the catalogue.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub options: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+/// `purge`: the filaments in the order of the job's slots.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct PurgeParams {
+    pub machine: String,
+    pub slots: Vec<Slot>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct PurgeResult {
+    /// mm³ purged changing from row's slot to column's slot; 0 on the diagonal.
+    pub matrix: Vec<Vec<f64>>,
+}
+
+/// `export`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportParams {
+    pub job: Job,
+    /// The meshes the job's objects name, by key.
+    #[serde(default)]
+    pub files: BTreeMap<String, FileRef>,
+    /// A format id from the manifest's `exportFormats`.
+    pub format: String,
+    /// Where to write the project. Absent: return it inline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output: Option<String>,
+    /// The version of the slicer that will open it, when the app knows it (read from the installed
+    /// app), so the file names the version the slicer expects.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slicer_version: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportResult {
+    pub file: FileRef,
+    /// Things the user should know: a setting the slicer can't take, an object off the plate.
+    #[serde(default)]
+    pub warnings: Vec<String>,
+}
+
+/// `import`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportParams {
+    pub file: FileRef,
+    /// A directory to write the meshes into. Absent: return them inline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mesh_dir: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportResult {
+    pub job: Job,
+    pub files: BTreeMap<String, FileRef>,
+    #[serde(default)]
+    pub warnings: Vec<String>,
+}

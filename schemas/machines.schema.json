@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MachinesResult",
+  "description": "`machines`.",
+  "type": "object",
+  "properties": {
+    "machines": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Machine"
+      }
+    }
+  },
+  "required": [
+    "machines"
+  ],
+  "$defs": {
+    "Machine": {
+      "description": "One printer and nozzle. Everything the app shows or checks about the machine reads this.",
+      "type": "object",
+      "properties": {
+        "buildVolume": {
+          "description": "Width, depth, height in mm.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 3,
+          "minItems": 3
+        },
+        "defaultMaterials": {
+          "description": "Material presets the machine starts with, one per slot to fill.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "defaultProcess": {
+          "description": "The process preset to start from.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "enclosed": {
+          "description": "Whether the print chamber is closed.",
+          "type": "boolean"
+        },
+        "filamentSlots": {
+          "description": "How many filaments it can load at once (1 without a changer).",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "id": {
+          "description": "Stable within the plugin (`Bambu Lab P2S 0.4 nozzle`).",
+          "type": "string"
+        },
+        "layerHeight": {
+          "description": "The layer heights this nozzle allows, mm.",
+          "$ref": "#/$defs/Range"
+        },
+        "maxNozzleTemperature": {
+          "description": "°C.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "model": {
+          "description": "The printer model without the nozzle (`P2S`), to group nozzles in a picker.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Shown to people.",
+          "type": "string"
+        },
+        "nozzleDiameter": {
+          "description": "mm.",
+          "type": "number",
+          "format": "double"
+        },
+        "nozzleVariants": {
+          "description": "Nozzle flow variants the machine takes (`Standard`, `High Flow`).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "plates": {
+          "description": "Build plates it takes; the first is the default.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Plate"
+          }
+        },
+        "printableArea": {
+          "description": "The printable area's outline on the bed, in mm, counter-clockwise.",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "maxItems": 2,
+            "minItems": 2
+          }
+        },
+        "vendor": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "vendor",
+        "model",
+        "nozzleDiameter",
+        "buildVolume",
+        "printableArea",
+        "plates",
+        "filamentSlots",
+        "enclosed",
+        "layerHeight"
+      ]
+    },
+    "Plate": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "Range": {
+      "type": "object",
+      "properties": {
+        "max": {
+          "type": "number",
+          "format": "double"
+        },
+        "min": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ]
+    }
+  }
+}
