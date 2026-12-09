@@ -13,3 +13,11 @@ The protocol runs over `postMessage` as well as over a pipe: one JSON string per
 - **Plugin:** a browser build calls `serve::handle_message(&mut plugin, &message)` from its `onmessage` handler and posts the returned string back; a message that isn't a string is answered with `invalidRequest` by the worker's own glue. A native plugin changes nothing.
 - **Host:** a web host posts each request as a string and waits for its reply before the next. A Rust host can implement `client::Transport` for its channel and use `Client<T>`; `ProcessClient` still works as before (it is `Client<ProcessTransport>`). `client::MemoryTransport` runs a plugin in process for tests.
 - **Conformance:** `run_with(client, scratch)` runs the checks over any transport; `run_in_memory(plugin, scratch)` over the in-memory channel.
+
+### Slicers in the manifest (#5)
+
+A manifest may list `slicers`: the apps its exported projects open in, so a host needs no slicer's name built in. Each has a `name`, the `formats` it opens, and a `macos` block (`bundleIds`, `appNames`, `versionKey`?). Order matters: a host uses the first slicer that is installed and opens the export's format. Absent, the manifest is as valid as before.
+
+- **Plugin:** declare `slicers` when `export` writes a project a desktop app opens, and check the `slicerVersion` it receives (ignore one it can't use: that check belongs in the plugin). A Rust plugin that builds `Manifest` with a struct literal adds `slicers: vec![]` or `..Default::default()` (`Manifest` now derives `Default`).
+- **Host:** find the app by bundle id or app name (`/Applications`, `~/Applications`), read the version from `versionKey` (default `CFBundleShortVersionString`), pass it as `slicerVersion` and open the exported project in that app. A host that ignores `slicers` keeps working.
+- **Conformance:** a declared slicer must have a name, at least one format that is an id in `exportFormats`, and a `macos` block naming at least one bundle id or app name.

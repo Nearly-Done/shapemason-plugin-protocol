@@ -36,7 +36,7 @@ The host always calls `manifest` first and calls only the methods the manifest l
 
 | Method | Params | Result |
 | --- | --- | --- |
-| `manifest` | none | `id` (the plugin's short name, as in its program name `shapesetter-plugin-<id>`), `name`, `version`, `licence` (SPDX), `source` (URL), `protocols`, `capabilities`, `exportFormats` (`id`, `name`, `extension`) |
+| `manifest` | none | `id` (the plugin's short name, as in its program name `shapesetter-plugin-<id>`), `name`, `version`, `licence` (SPDX), `source` (URL), `protocols`, `capabilities`, `exportFormats` (`id`, `name`, `extension`), `slicers`? (`name`, `formats`, `macos`? with `bundleIds`, `appNames`, `versionKey`?) |
 | `machines` | none | `machines`: each with `id`, `name`, `vendor`, `model`, `nozzleDiameter`, `nozzleVariants`, `buildVolume`, `printableArea`, `plates` (the first is the default), `filamentSlots`, `enclosed`, `maxNozzleTemperature`, `layerHeight` range, `defaultProcess`, `defaultMaterials` |
 | `presets` | `machine` | `process` and `materials` presets for that machine; each has `id`, `name`, and `values`: the catalogue settings it sets, by catalogue id. Materials also carry `material`, `vendor`, `filamentId`, `support` and `nozzleTemperature` |
 | `settingMap` | `machine` | `settings`: for each catalogue setting the plugin can express, its slicer `keys`, the `scopes` it accepts, the `options` it takes (for a choice) and a `note` |
@@ -49,7 +49,7 @@ The host always calls `manifest` first and calls only the methods the manifest l
 
 ### Files
 
-A file is `{"path":"/abs/path"}` where the plugin can read and write the file system, or `{"base64":"…"}` where it can't (the browser). In `export`, `files` maps each object's `mesh` key to a binary STL; `output` is the path to write, or left out to get the file back inline as `base64`. `format` is an id from the manifest's `exportFormats`. `slicerVersion` is the installed slicer's version when the host knows it, so the file names the version the slicer expects.
+A file is `{"path":"/abs/path"}` where the plugin can read and write the file system, or `{"base64":"…"}` where it can't (the browser). In `export`, `files` maps each object's `mesh` key to a binary STL; `output` is the path to write, or left out to get the file back inline as `base64`. `format` is an id from the manifest's `exportFormats`. `slicerVersion` is the installed slicer's version, so the file names the version the slicer expects. The manifest's optional `slicers` names the slicers a plugin's projects open in, in order: each has a display `name`, the `formats` (ids from `exportFormats`) it opens, and a `macos` block with the `bundleIds` and `appNames` (`BambuStudio.app`, looked for in `/Applications` and `~/Applications`) to look for and the `Info.plist` `versionKey` to read the version from (absent: `CFBundleShortVersionString`). A host uses the first slicer that is installed and opens the export's `format`: it passes the version string as read in `slicerVersion` and opens the exported project in that app. It leaves `slicerVersion` out when none is found or it can't look (the web). The plugin checks the version and ignores one it can't use. A host that ignores `slicers` keeps working.
 
 ## The job
 

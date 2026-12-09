@@ -4,7 +4,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// The answer to `manifest`. The app lists each plugin's licence and source in its About window.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Manifest {
     /// A short, stable id: lower-case letters, digits and `-` (`bambu`). Jobs name their plugin by it.
@@ -24,6 +24,11 @@ pub struct Manifest {
     /// The project formats `export` can write, by id (`bambu-3mf`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub export_formats: Vec<ExportFormat>,
+    /// The slicers its exported projects open in, in the order Shape Setter tries them: it uses the
+    /// first one that is installed and opens the export's format. Absent: the plugin names none, and
+    /// the host decides how to open a project.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub slicers: Vec<Slicer>,
 }
 
 /// One method a plugin may offer.
@@ -47,4 +52,83 @@ pub struct ExportFormat {
     pub name: String,
     /// The file extension, without the dot.
     pub extension: String,
+}
+
+/// A slicer that opens the projects `export` writes, and how a host finds it. Everything specific to
+/// one slicer lives in its plugin: a host looks for the app as described here and knows nothing
+/// else about it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct Slicer {
+    /// Shown to people (`Bambu Studio`).
+    pub name: String,
+    /// The export formats it opens, by id from the manifest's `exportFormats`.
+    pub formats: Vec<String>,
+    /// How to find it on macOS. A slicer needs a platform block naming an app to be found; more
+    /// platforms can be added later as further optional fields.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub macos: Option<MacosApp>,
+}
+
+/// Where a host looks for a slicer's app on macOS, and where it reads the installed version.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct MacosApp {
+    /// Bundle identifiers to look for (`com.bambulab.bambu-studio`). At least one of `bundleIds` and
+    /// `appNames` must be given.
+    #[serde(default)]
+    pub bundle_ids: Vec<String>,
+    /// App bundle names to look for in `/Applications` and `~/Applications` (`BambuStudio.app`).
+    #[serde(default)]
+    pub app_names: Vec<String>,
+    /// The `Info.plist` key the installed version is read from. Absent: `CFBundleShortVersionString`.
+    /// The host passes the string as read, as `slicerVersion` in `export`. The plugin checks it and
+    /// ignores one it can't use: Shape Setter's Bambu plugin, for one, only takes four dotted parts
+    /// starting with `0`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version_key: Option<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn base() -> Manifest {
+        Manifest {
+            id: "x".into(),
+            name: "X".into(),
+            version: "0.0.0".into(),
+            licence: "MIT".into(),
+            source: "-".into(),
+            protocols: vec![1],
+            capabilities: vec![Capability::Export],
+            export_formats: vec![ExportFormat { id: "f".into(), name: "F".into(), extension: "f".into() }],
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn manifest_without_slicers_stays_valid() {
+        let m = base();
+        let v = serde_json::to_value(&m).unwrap();
+        assert!(v.get("slicers").is_none());
+        assert_eq!(serde_json::from_value::<Manifest>(v).unwrap(), m);
+        let schema = serde_json::to_value(schemars::schema_for!(Manifest)).unwrap();
+        let required = schema["required"].as_array().unwrap();
+        assert!(!required.iter().any(|r| r == "slicers"));
+        assert!(schema["properties"].get("slicers").is_some());
+    }
+
+    #[test]
+    fn manifest_with_slicers_round_trips() {
+        let wire = r#"{"id":"x","name":"X","version":"0.0.0","licence":"MIT","source":"-","protocols":[1],"capabilities":["export"],"exportFormats":[{"id":"f","name":"F","extension":"f"}],"slicers":[{"name":"Bambu Studio","formats":["f"],"macos":{"bundleIds":["com.bambulab.bambu-studio"],"appNames":["BambuStudio.app"],"versionKey":"CFBundleShortVersionString"}}]}"#;
+        let m: Manifest = serde_json::from_str(wire).unwrap();
+        assert_eq!(m.slicers.len(), 1);
+        assert_eq!(m.slicers[0].macos.as_ref().unwrap().app_names, ["BambuStudio.app"]);
+        let back = serde_json::to_value(&m).unwrap();
+        assert_eq!(back, serde_json::from_str::<serde_json::Value>(wire).unwrap());
+        // `versionKey` and a platform block are optional.
+        let s: Slicer = serde_json::from_str(r#"{"name":"S","formats":["f"],"macos":{"appNames":["S.app"]}}"#).unwrap();
+        assert_eq!(s.macos.unwrap().version_key, None);
+    }
 }

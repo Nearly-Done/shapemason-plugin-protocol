@@ -130,6 +130,7 @@ mod tests {
                 protocols: vec![1],
                 capabilities: vec![Capability::Machines],
                 export_formats: vec![],
+                slicers: vec![],
             }
         }
     }
