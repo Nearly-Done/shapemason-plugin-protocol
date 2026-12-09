@@ -308,7 +308,7 @@
       ]
     },
     "Job": {
-      "description": "A print job: a machine, base presets, objects, and a list of changes against the presets.\n\nSettings are named by ShapeSetter catalogue id (`walls.count`), never by a slicer's own key: the\nplugin maps them (its `settingMap` says how).",
+      "description": "A print job: a machine, base presets, objects, and a list of changes against the presets.\n\nSettings are named by Shape Setter catalogue id (`walls.count`), never by a slicer's own key: the\nplugin maps them (its `settingMap` says how).",
       "type": "object",
       "properties": {
         "changes": {

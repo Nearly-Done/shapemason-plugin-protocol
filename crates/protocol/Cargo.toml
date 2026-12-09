@@ -1,6 +1,6 @@
 [package]
 name = "shapesetter-protocol"
-description = "Types for the ShapeSetter plugin protocol: requests, replies, machine profiles and the job file"
+description = "Types for the Shape Setter plugin protocol: requests, replies, machine profiles and the job file"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -1,6 +1,6 @@
 [package]
 name = "shapesetter-plugin-conformance"
-description = "Checks that a ShapeSetter plugin answers the protocol correctly"
+description = "Checks that a Shape Setter plugin answers the protocol correctly"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

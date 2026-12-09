@@ -1,4 +1,4 @@
-//! The smallest ShapeSetter plugin: a manifest and one made-up printer. Copy it to start your own.
+//! The smallest Shape Setter plugin: a manifest and one made-up printer. Copy it to start your own.
 //!
 //! Try it from a terminal:
 //!
