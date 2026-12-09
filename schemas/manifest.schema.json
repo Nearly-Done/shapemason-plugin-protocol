@@ -30,6 +30,17 @@
       "description": "The name shown to people (`Bambu Lab`).",
       "type": "string"
     },
+    "presetPacks": {
+      "description": "Present when the plugin needs preset packs and a host may supply them: the host then calls\n`presetPack` and `addPresetPack`. Absent: the plugin has no packs to ask for, and a host\nnever calls those methods.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PresetPacks"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "protocols": {
       "description": "The protocol versions it speaks.",
       "type": "array",
@@ -125,6 +136,17 @@
             "string",
             "null"
           ]
+        }
+      }
+    },
+    "PresetPacks": {
+      "description": "How a plugin gets the preset packs it needs.",
+      "type": "object",
+      "properties": {
+        "fetches": {
+          "description": "The plugin can fetch a pack itself, from wherever its host pointed it at start (outside the\nprotocol), when the host hasn't supplied it. Absent or false: the plugin needs the host to\nsupply every pack, and answers `internal` for a request whose pack it doesn't have.",
+          "type": "boolean",
+          "default": false
         }
       }
     },

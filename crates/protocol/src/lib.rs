@@ -22,7 +22,7 @@ pub use envelope::{Call, ErrorBody, ErrorCode, Request, Response};
 pub use files::FileRef;
 pub use job::{Author, Change, Job, JobMachine, JobObject, JobPresets, Scope, Slot};
 pub use machine::{Machine, Plate, Range};
-pub use manifest::{Capability, ExportFormat, MacosApp, Manifest, Slicer};
+pub use manifest::{Capability, ExportFormat, MacosApp, Manifest, PresetPacks, Slicer};
 pub use methods::*;
 
 /// The protocol version this crate speaks. A request carries it; a plugin answers a request for a

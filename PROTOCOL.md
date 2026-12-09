@@ -36,7 +36,7 @@ The host always calls `manifest` first and calls only the methods the manifest l
 
 | Method | Params | Result |
 | --- | --- | --- |
-| `manifest` | none | `id` (the plugin's short name, as in its program name `shapesetter-plugin-<id>`), `name`, `version`, `licence` (SPDX), `source` (URL), `protocols`, `capabilities`, `exportFormats` (`id`, `name`, `extension`), `slicers`? (`name`, `formats`, `macos`? with `bundleIds`, `appNames`, `versionKey`?) |
+| `manifest` | none | `id` (the plugin's short name, as in its program name `shapesetter-plugin-<id>`), `name`, `version`, `licence` (SPDX), `source` (URL), `protocols`, `capabilities`, `exportFormats` (`id`, `name`, `extension`), `slicers`? (`name`, `formats`, `macos`? with `bundleIds`, `appNames`, `versionKey`?), `presetPacks`? (`fetches`) |
 | `machines` | none | `machines`: each with `id`, `name`, `vendor`, `model`, `nozzleDiameter`, `nozzleVariants`, `buildVolume`, `printableArea`, `plates` (the first is the default), `filamentSlots`, `enclosed`, `maxNozzleTemperature`, `layerHeight` range, `defaultProcess`, `defaultMaterials` |
 | `presets` | `machine` | `process` and `materials` presets for that machine; each has `id`, `name`, and `values`: the catalogue settings it sets, by catalogue id. Materials also carry `material`, `vendor`, `filamentId`, `support` and `nozzleTemperature` |
 | `settingMap` | `machine` | `settings`: for each catalogue setting the plugin can express, its slicer `keys`, the `scopes` it accepts, the `options` it takes (for a choice) and a `note` |
@@ -44,6 +44,8 @@ The host always calls `manifest` first and calls only the methods the manifest l
 | `export` | `job`, `files`, `format`, `output`?, `slicerVersion`? | `file` (the project written), `warnings` |
 | `import` | `file`, `meshDir`? | `job`, `files`, `warnings`: a job read from a slicer project (defined, not yet used) |
 | `discover` | `timeoutMs`? | `printers`: those found on the local network, each with `id` (its serial), `name`, `model` (a `machines` model, when known), `reportedModel`, `address` and `notes`. Offered under the capability `discovery` |
+| `presetPack` | `machine` | `needed`?: the pack the plugin needs before it can answer `presets`, `settingMap`, `purge` or `export` for that machine, as `id`, `path` and `bytes`?; absent when it needs none or has it. Offered when the manifest has `presetPacks` |
+| `addPresetPack` | `id`, `file` | `{}`: the plugin loads the pack, or refuses it with `invalidParams`. Offered when the manifest has `presetPacks` |
 
 `discover` listens for up to `timeoutMs` (the plugin's default when absent, a few seconds) and answers with every printer heard, once each. It only listens and reads what printers announce: it never connects to a printer, signs in, or sends one anything. A printer doesn't report its nozzle, so `model` names a model, not a machine; the host picks the machine with the user. A plugin in a browser can't listen, so it leaves `discovery` out.
 
@@ -52,6 +54,36 @@ The host always calls `manifest` first and calls only the methods the manifest l
 A file is `{"path":"/abs/path"}` where the plugin can read and write the file system, or `{"base64":"…"}` where it can't (the browser). In `export`, `files` maps each object's `mesh` key to a binary STL; `output` is the path to write, or left out to get the file back inline as `base64`. `format` is an id from the manifest's `exportFormats`. `slicerVersion` is the installed slicer's version, so the file names the version the slicer expects. The manifest's optional `slicers` names the slicers a plugin's projects open in, in order: each has a display `name`, the `formats` (ids from `exportFormats`) it opens, and a `macos` block with the `bundleIds` and `appNames` (`BambuStudio.app`, looked for in `/Applications` and `~/Applications`) to look for and the `Info.plist` `versionKey` to read the version from (absent: `CFBundleShortVersionString`). A host uses the first slicer that is installed and opens the export's `format`: it passes the version string as read in `slicerVersion` and opens the exported project in that app. It leaves `slicerVersion` out when none is found or it can't look (the web). The plugin checks the version and ignores one it can't use. A host that ignores `slicers` keeps working.
 
 A native host sends meshes as paths and gives `output`; a web host always sends them inline and never gives `output`, and the plugin returns the project inline. The conformance checks run in either mode to match (`shapesetter-plugin-conformance` takes `--inline` for the web one; see [spec/conformance.md](spec/conformance.md)).
+
+### Preset packs
+
+Some plugins keep their presets in packs: files too large to ship in the plugin itself. A plugin whose manifest has `presetPacks` lets the host supply them, so a host can serve a pack from its own deploy or cache and the plugin needs no network access. A plugin that needs none leaves `presetPacks` out, and a host never calls the two methods on it.
+
+- `presetPack` takes a machine and answers `needed`: a pack `id` (a stable name for the pack and its content, such as `02.09.02.62/bambu-lab-p2s`; new content gets a new id, so a host can cache by id for good), its `path` among the plugin's published files (relative, for a host that serves or bundles them) and its `bytes` when known. `needed` is absent when the plugin needs no pack for that machine or already has it.
+- `addPresetPack` takes that `id` and the pack as a file (a path natively, `{"base64":…}` on the web). The plugin loads it, or answers `invalidParams` for a pack it didn't ask for or can't read (another release, bad data).
+
+How a plugin picks between the host's packs and fetching its own:
+
+1. A host that supplies packs calls `presetPack` for a machine before `presets`, `settingMap`, `purge` or `export` on it, and `addPresetPack` when a pack comes back.
+2. A pack the host added is used, and never fetched.
+3. A plugin whose manifest says `"fetches": true` fetches a pack the host hasn't added by the time a request needs it, from wherever its host pointed it at start (outside the protocol, such as a base URL passed to the worker). A host that never calls these methods (v0.2.0 hosts among them) keeps working with it. A host that prefers fetching simply doesn't call them.
+4. A plugin with `fetches` false or absent needs the host to supply its packs. Without one, it answers those requests with `internal` and a message saying the presets aren't loaded.
+
+An example, on the web:
+
+```json
+{"id":1,"result":{"id":"bambu","…":"…","presetPacks":{"fetches":true}}}
+{"protocol":1,"id":2,"method":"presetPack","params":{"machine":"bambu-p2s-0.4"}}
+{"id":2,"result":{"needed":{"id":"02.09.02.62/bambu-lab-p2s","path":"presets/02.09.02.62/bambu-lab-p2s.json","bytes":48211}}}
+{"protocol":1,"id":3,"method":"addPresetPack","params":{"id":"02.09.02.62/bambu-lab-p2s","file":{"base64":"eyJwcm9jZXNzIjpbXX0="}}}
+{"id":3,"result":{}}
+{"protocol":1,"id":4,"method":"presetPack","params":{"machine":"bambu-p2s-0.4"}}
+{"id":4,"result":{}}
+{"protocol":1,"id":5,"method":"presets","params":{"machine":"bambu-p2s-0.4"}}
+{"id":5,"result":{"process":[…],"materials":[…]}}
+```
+
+The first line is the `manifest` answer, abridged. A Rust plugin that builds `Manifest` with a struct literal adds `preset_packs: None` (or `..Default::default()`).
 
 ## The job
 
