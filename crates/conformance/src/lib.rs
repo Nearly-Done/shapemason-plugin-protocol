@@ -39,10 +39,43 @@ fn ensure(cond: bool, msg: impl Into<String>) -> Result<(), String> {
     if cond { Ok(()) } else { Err(msg.into()) }
 }
 
+/// How the checks hand files to the plugin, and expect them back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FileMode {
+    /// A native host: meshes are paths on disk, and `export` is given an `output` path to write.
+    /// The default, and what the checks did at v0.2.0.
+    #[default]
+    Path,
+    /// A web host (a plugin in a browser worker, with no file system): every mesh is sent as
+    /// inline bytes, `export` is never given an `output`, and the file must come back inline.
+    Inline,
+}
+
+/// What the checks do. Build one with [`Options::default`] and the `with_` methods, so a later
+/// option doesn't break the caller.
+#[derive(Debug, Clone, Default)]
+#[non_exhaustive]
+pub struct Options {
+    /// How files travel; [`FileMode::Path`] unless set.
+    pub files: FileMode,
+}
+
+impl Options {
+    pub fn with_files(mut self, files: FileMode) -> Options {
+        self.files = files;
+        self
+    }
+}
+
 /// Run every check against the plugin program at `program`, writing scratch files under `scratch`.
 pub fn run(program: &Path, scratch: &Path) -> Report {
+    run_program(program, scratch, &Options::default())
+}
+
+/// [`run`] with options: `Options::default().with_files(FileMode::Inline)` sends files inline.
+pub fn run_program(program: &Path, scratch: &Path, options: &Options) -> Report {
     match ProcessClient::spawn(program) {
-        Ok(client) => run_with(client, scratch),
+        Ok(client) => run_with_options(client, scratch, options),
         Err(e) => {
             let mut report = Report::default();
             report.record("start", Err(e.to_string()));
@@ -54,11 +87,23 @@ pub fn run(program: &Path, scratch: &Path) -> Report {
 /// Run every check against a plugin in this process, reached over the in-memory message channel
 /// that stands in for a browser worker.
 pub fn run_in_memory<P: Plugin + Send + 'static>(plugin: P, scratch: &Path) -> Report {
-    run_with(Client::new(MemoryTransport::start(plugin)), scratch)
+    run_in_memory_with(plugin, scratch, &Options::default())
 }
 
-/// Run every check against a plugin reached over any transport.
-pub fn run_with<T: Transport>(mut client: Client<T>, scratch: &Path) -> Report {
+/// [`run_in_memory`] with options. With [`FileMode::Inline`] this is how a plugin built for the
+/// browser is checked in a native test.
+pub fn run_in_memory_with<P: Plugin + Send + 'static>(plugin: P, scratch: &Path, options: &Options) -> Report {
+    run_with_options(Client::new(MemoryTransport::start(plugin)), scratch, options)
+}
+
+/// Run every check against a plugin reached over any transport, with files as paths.
+pub fn run_with<T: Transport>(client: Client<T>, scratch: &Path) -> Report {
+    run_with_options(client, scratch, &Options::default())
+}
+
+/// Run every check against a plugin reached over any transport. `scratch` is only used in
+/// [`FileMode::Path`]; inline mode creates no files.
+pub fn run_with_options<T: Transport>(mut client: Client<T>, scratch: &Path, options: &Options) -> Report {
     let mut report = Report::default();
 
     let manifest: Option<Manifest> = client.call(Call::Manifest(Empty {})).ok();
@@ -194,12 +239,19 @@ pub fn run_with<T: Transport>(mut client: Client<T>, scratch: &Path) -> Report {
             report.record("export", Err("no material presets to export with".into()));
             return report;
         }
-        let _ = std::fs::create_dir_all(scratch);
-        let mesh = scratch.join("cube.stl");
-        if let Err(e) = std::fs::write(&mesh, cube_stl(20.0)) {
-            report.record("export", Err(e.to_string()));
-            return report;
-        }
+        let stl = cube_stl(20.0);
+        let mesh = match options.files {
+            FileMode::Path => {
+                let _ = std::fs::create_dir_all(scratch);
+                let mesh = scratch.join("cube.stl");
+                if let Err(e) = std::fs::write(&mesh, &stl) {
+                    report.record("export", Err(e.to_string()));
+                    return report;
+                }
+                FileRef::path(mesh.display().to_string())
+            }
+            FileMode::Inline => FileRef::inline(&stl),
+        };
         let job = Job {
             schema: JOB_SCHEMA,
             title: "Conformance".into(),
@@ -215,32 +267,45 @@ pub fn run_with<T: Transport>(mut client: Client<T>, scratch: &Path) -> Report {
             }],
             changes: vec![],
         };
+        let inline = options.files == FileMode::Inline;
         for format in &manifest.export_formats {
-            let out = scratch.join(format!("conformance.{}", format.extension));
-            let files = BTreeMap::from([("cube".to_string(), FileRef::path(mesh.display().to_string()))]);
-            let params = ExportParams {
-                job: job.clone(),
-                files: files.clone(),
-                format: format.id.clone(),
-                output: Some(out.display().to_string()),
-                slicer_version: None,
-            };
-            let outcome =
-                client.call::<ExportResult>(Call::Export(Box::new(params))).map_err(|e| e.to_string()).and_then(|r| {
-                    let bytes = r.file.read()?;
-                    ensure(!bytes.is_empty(), "exported file is empty")?;
-                    Ok(format!("{} bytes", bytes.len()))
-                });
-            report.record(&format!("export {} to a path", format.id), outcome);
+            let files = BTreeMap::from([("cube".to_string(), mesh.clone())]);
+            if !inline {
+                let out = scratch.join(format!("conformance.{}", format.extension));
+                let params = ExportParams {
+                    job: job.clone(),
+                    files: files.clone(),
+                    format: format.id.clone(),
+                    output: Some(out.display().to_string()),
+                    slicer_version: None,
+                };
+                let outcome = client
+                    .call::<ExportResult>(Call::Export(Box::new(params)))
+                    .map_err(|e| e.to_string())
+                    .and_then(|r| {
+                        let bytes = r.file.read()?;
+                        ensure(!bytes.is_empty(), "exported file is empty")?;
+                        Ok(format!("{} bytes", bytes.len()))
+                    });
+                report.record(&format!("export {} to a path", format.id), outcome);
+            }
             let params =
                 ExportParams { job: job.clone(), files, format: format.id.clone(), output: None, slicer_version: None };
             let outcome =
                 client.call::<ExportResult>(Call::Export(Box::new(params))).map_err(|e| e.to_string()).and_then(|r| {
+                    if inline && matches!(r.file, FileRef::Path { .. }) {
+                        return Err("a web host can't read a path: the file must come back inline".into());
+                    }
                     ensure(
                         matches!(r.file, FileRef::Inline { .. }),
                         "no output path given, but the file didn't come back inline",
                     )?;
-                    Ok("inline".into())
+                    if !inline {
+                        return Ok("inline".into());
+                    }
+                    let bytes = r.file.read()?;
+                    ensure(!bytes.is_empty(), "exported file is empty")?;
+                    Ok(format!("{} bytes inline", bytes.len()))
                 });
             report.record(&format!("export {} inline", format.id), outcome);
         }

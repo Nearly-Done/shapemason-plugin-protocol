@@ -5,7 +5,9 @@ use serde::{Deserialize, Serialize};
 
 /// A file: a path on the machine both programs run on, or its bytes inline as base64.
 ///
-/// Native apps pass paths; the web, where a plugin runs in its own worker, passes bytes.
+/// A native host passes paths. A web host, where a plugin runs in its own worker with no file
+/// system, always sends files inline and never gives an output path, and the plugin returns its
+/// files inline too.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum FileRef {

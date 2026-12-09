@@ -227,7 +227,7 @@
       "type": "object",
       "properties": {
         "files": {
-          "description": "The meshes the job's objects name, by key.",
+          "description": "The meshes the job's objects name, by key. A web host sends each inline, never as a path.",
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/FileRef"
@@ -242,7 +242,7 @@
           "$ref": "#/$defs/Job"
         },
         "output": {
-          "description": "Where to write the project. Absent: return it inline.",
+          "description": "Where to write the project. Absent: return it inline. A web host never gives one.",
           "type": [
             "string",
             "null"
@@ -262,7 +262,7 @@
       ]
     },
     "FileRef": {
-      "description": "A file: a path on the machine both programs run on, or its bytes inline as base64.\n\nNative apps pass paths; the web, where a plugin runs in its own worker, passes bytes.",
+      "description": "A file: a path on the machine both programs run on, or its bytes inline as base64.\n\nA native host passes paths. A web host, where a plugin runs in its own worker with no file\nsystem, always sends files inline and never gives an output path, and the plugin returns its\nfiles inline too.",
       "anyOf": [
         {
           "type": "object",

@@ -107,12 +107,12 @@ pub struct PurgeResult {
 #[serde(rename_all = "camelCase")]
 pub struct ExportParams {
     pub job: Job,
-    /// The meshes the job's objects name, by key.
+    /// The meshes the job's objects name, by key. A web host sends each inline, never as a path.
     #[serde(default)]
     pub files: BTreeMap<String, FileRef>,
     /// A format id from the manifest's `exportFormats`.
     pub format: String,
-    /// Where to write the project. Absent: return it inline.
+    /// Where to write the project. Absent: return it inline. A web host never gives one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output: Option<String>,
     /// The version of the slicer that will open it, when the app knows it (read from the installed

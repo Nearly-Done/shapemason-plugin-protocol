@@ -5,3 +5,4 @@ Living notes on the Shape Setter plugin protocol: what it is now and why. The wi
 | File | What it covers |
 | --- | --- |
 | [changes.md](changes.md) | What changed since the last tag, and what a plugin and a host change to use each addition |
+| [conformance.md](conformance.md) | What the conformance checks ask, their two file modes (native and web host), and how to run them |
