@@ -36,7 +36,7 @@ The host always calls `manifest` first and calls only the methods the manifest l
 
 | Method | Params | Result |
 | --- | --- | --- |
-| `manifest` | none | `id` (the plugin's short name, as in its program name `shapesetter-plugin-<id>`), `name`, `version`, `licence` (SPDX), `source` (URL), `protocols`, `capabilities`, `exportFormats` (`id`, `name`, `extension`), `slicers`? (`name`, `formats`, `macos`? with `bundleIds`, `appNames`, `versionKey`?), `presetPacks`? (`fetches`) |
+| `manifest` | none | `id` (the plugin's short name, as in its program name `shapesetter-plugin-<id>`), `name`, `version`, `licence` (SPDX), `source` (URL), `protocols`, `capabilities`, `exportFormats` (`id`, `name`, `extension`), `slicers`? (`name`, `formats`, `macos`? with `bundleIds`, `appNames`, `versionKey`?), `presetPacks`? (`fetches`), `multiPlate`? (true when `export` writes more than one plate) |
 | `machines` | none | `machines`: each with `id`, `name`, `vendor`, `model`, `nozzleDiameter`, `nozzleVariants`, `buildVolume`, `printableArea`, `plates` (the first is the default), `filamentSlots`, `enclosed`, `maxNozzleTemperature`, `layerHeight` range, `defaultProcess`, `defaultMaterials` |
 | `presets` | `machine` | `process` and `materials` presets for that machine; each has `id`, `name`, and `values`: the catalogue settings it sets, by catalogue id. Materials also carry `material`, `vendor`, `filamentId`, `support` and `nozzleTemperature` |
 | `settingMap` | `machine` | `settings`: for each catalogue setting the plugin can express, its slicer `keys`, the `scopes` it accepts, the `options` it takes (for a choice) and a `note` |
@@ -94,8 +94,10 @@ The job is what the user is printing and every setting they changed, independent
 | `title` | Shown as the plate or project name |
 | `machine` | `plugin`, `id` (from `machines`), `plate` (optional; the machine's default otherwise), `slots`: one per loaded filament, each `material` (a preset id from `presets`) and `colour` (`#RRGGBB`) |
 | `presets.process` | The base process preset |
-| `objects` | `id`, `name`, `mesh` (a key in `files`), `slot` (from 1), `position` (bed X/Y in mm; the plugin places it when left out), `rotationZ` (degrees) |
+| `objects` | `id`, `name`, `mesh` (a key in `files`), `slot` (from 1), `plate` (the project plate it goes on, from 1; plate 1 when left out), `position` (bed X/Y in mm on its plate; the plugin places it when left out), `rotationZ` (degrees) |
 | `changes` | Changes against the presets, in order; a later change to the same setting and scope wins |
+
+A job may spread its objects over several plates of one project. An object's `plate` numbers the project plate it goes on, from 1; left out, it is plate 1, so a job that numbers no plates is a one-plate job as before. It is not `machine.plate`, the build plate type, which every plate of the project shares. A host sends an object on a plate above 1 only to a plugin whose manifest sets `multiPlate`; a plugin without it writes one plate. A plugin that sets it writes as many plates as the highest `plate` in the job, puts each object on its own plate (an empty plate number gives an empty plate), places each plate's unpositioned objects on that plate, and refuses plate `0` with `invalidParams`.
 
 A change is `setting` (a catalogue id, e.g. `infill.density`), `scope`, `value`, `by` (`user`, `claude`, `rules` or `import`) and an optional `reason`. Scopes:
 

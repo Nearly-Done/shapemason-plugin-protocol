@@ -19,6 +19,7 @@ impl Plugin for P {
             export_formats: vec![ExportFormat { id: "f".into(), name: "F".into(), extension: "f".into() }],
             slicers: self.0.clone(),
             preset_packs: None,
+            multi_plate: false,
         }
     }
 }

@@ -10,6 +10,7 @@ The checks start a plugin, ask it everything its manifest says it answers, and c
 - `machines`, `presets`, `settingMap`, `purge`, `discover`: each is asked when listed, and its reply checked (unique ids, consistent defaults, a square purge matrix with a zero diagonal, and so on).
 - `presetPack`, `addPresetPack`, `presetPack after addPresetPack`, `refuses an unrequested pack`: only when the manifest has `presetPacks`. The plugin is asked which pack it needs for the first machine (non-empty `id`, relative `path`); the pack is sent from the pack source (a path in `Path` mode, inline in `Inline` mode) and must be accepted; it must then need nothing; and an id it didn't ask for, with junk bytes, must be refused with `invalidParams`. These run before `presets`. With no pack source and `fetches` false, the check fails ("needs a preset pack from the host; give one with --packs"); with `fetches` true it passes with "left to the plugin to fetch". A plugin without `presetPacks` is never sent these methods.
 - `export <format> ...`: for each export format, a job of one cube is exported (see below).
+- `export <format> on two plates`, `export <format> refuses plate 0`: only when the manifest sets `multiPlate`. A job of two cubes, the first with no `plate` (so plate 1) and the second on plate 2, must export to a non-empty file, returned inline; a job with an object on plate 0 must be refused with `invalidParams`. Whether each cube landed on its plate is the plugin's own tests' to check: the project format is the plugin's.
 
 ## File modes
 

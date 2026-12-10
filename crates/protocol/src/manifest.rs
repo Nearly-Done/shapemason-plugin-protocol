@@ -24,6 +24,11 @@ pub struct Manifest {
     /// The project formats `export` can write, by id (`bambu-3mf`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub export_formats: Vec<ExportFormat>,
+    /// `export` writes a project with more than one plate, putting each object on the plate its
+    /// `plate` names. Absent or false: the plugin writes one plate, and Shape Setter sends it no
+    /// object on a plate above 1.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub multi_plate: bool,
     /// The slicers its exported projects open in, in the order Shape Setter tries them: it uses the
     /// first one that is installed and opens the export's format. Absent: the plugin names none, and
     /// the host decides how to open a project.
@@ -133,6 +138,18 @@ mod tests {
         let required = schema["required"].as_array().unwrap();
         assert!(!required.iter().any(|r| r == "slicers"));
         assert!(schema["properties"].get("slicers").is_some());
+    }
+
+    #[test]
+    fn manifest_multi_plate_is_optional_and_round_trips() {
+        let old = r#"{"id":"x","name":"X","version":"0.0.0","licence":"MIT","source":"-","protocols":[1],"capabilities":["machines"]}"#;
+        let m: Manifest = serde_json::from_str(old).unwrap();
+        assert!(!m.multi_plate);
+        assert_eq!(serde_json::to_string(&m).unwrap(), old);
+        let new = old.replace("]}", r#"],"multiPlate":true}"#);
+        let m: Manifest = serde_json::from_str(&new).unwrap();
+        assert!(m.multi_plate);
+        assert_eq!(serde_json::to_string(&m).unwrap(), new);
     }
 
     #[test]

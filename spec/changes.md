@@ -4,6 +4,16 @@ Each tag's additions, newest first. Every addition keeps the protocol at version
 
 The Rust crate is at 0.x, so a minor tag may still need a small source change from Rust code that builds the crate's structs field by field. Each entry says so where it does.
 
+## Since v0.3.0
+
+### Objects on more than one plate (#6)
+
+A job can put objects on several plates of one project. `JobObject` has an optional `plate` (from 1; absent is plate 1), and the manifest an optional `multiPlate` flag saying the plugin writes more than one plate (PROTOCOL.md, "The job"). A v0.3.0 job, which numbers no plates, means what it did and serialises byte for byte as before.
+
+- **Plugin:** set `multiPlate: true` once `export` writes each object to the plate its `plate` names: as many plates as the highest number, unpositioned objects laid out per plate, plate `0` refused with `invalidParams`. A plugin that writes one plate changes nothing and is never sent a plate above 1. Rust code that builds `Manifest` or `JobObject` with a struct literal adds `multi_plate: false` / `plate: None`, or ends with `..Default::default()` (`JobObject` now derives `Default`, as `Manifest` already does).
+- **Host:** send each object's `plate` (leave it out for plate 1) to a plugin whose manifest sets `multiPlate`, and keep refusing to export objects past plate 1 to one that doesn't. Positions are in each plate's own coordinates. A host that never sends `plate` keeps working with every plugin.
+- **Conformance:** for a plugin that sets `multiPlate`, each export format also gets `export <id> on two plates` (one object with no `plate`, one on plate 2, accepted and non-empty) and `export <id> refuses plate 0`. A plugin without the flag gets exactly the v0.3.0 checks.
+
 ## Since v0.2.0
 
 ### Message transport for browser workers (#2)

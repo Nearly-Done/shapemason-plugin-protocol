@@ -26,6 +26,10 @@
       "description": "SPDX licence expression (`AGPL-3.0-only`).",
       "type": "string"
     },
+    "multiPlate": {
+      "description": "`export` writes a project with more than one plate, putting each object on the plate its\n`plate` names. Absent or false: the plugin writes one plate, and Shape Setter sends it no\nobject on a plate above 1.",
+      "type": "boolean"
+    },
     "name": {
       "description": "The name shown to people (`Bambu Lab`).",
       "type": "string"
