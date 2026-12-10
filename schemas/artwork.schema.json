@@ -3,6 +3,17 @@
   "title": "ArtworkResult",
   "type": "object",
   "properties": {
+    "logo": {
+      "description": "The logo of the model's maker, for a host to show beside its picture. Absent when the\nplugin has none (since v0.6.0).",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Picture"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "picture": {
       "description": "The model's picture. Absent when the plugin has none for that model.",
       "anyOf": [
@@ -54,6 +65,10 @@
         "mediaType": {
           "description": "`image/png`, `image/jpeg` or `image/svg+xml`.",
           "type": "string"
+        },
+        "monochrome": {
+          "description": "A one-colour mark: a host may draw it in its own text colour (so a dark logo stays\nvisible on a dark background), using only its shape. Absent or false: draw it as it is\n(since v0.6.0).",
+          "type": "boolean"
         }
       },
       "required": [

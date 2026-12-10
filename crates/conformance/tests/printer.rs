@@ -66,10 +66,12 @@ impl Plugin for Reader {
             return Err(invalid("no such model"));
         }
         if self.0.no_picture {
-            return Ok(ArtworkResult { picture: None });
+            return Ok(ArtworkResult::default());
         }
         let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>"#;
-        Ok(ArtworkResult { picture: Some(Picture { image: FileRef::inline(svg), media_type: "image/svg+xml".into() }) })
+        let picture =
+            |monochrome| Picture { image: FileRef::inline(svg), media_type: "image/svg+xml".into(), monochrome };
+        Ok(ArtworkResult { picture: Some(picture(false)), logo: Some(picture(true)) })
     }
 }
 
@@ -103,7 +105,14 @@ fn a_well_behaved_reader_passes() {
 fn a_plugin_with_no_picture_for_a_model_passes() {
     let report = run(Faults { no_picture: true, ..Default::default() }, "printer-no-picture");
     assert!(report.passed(), "{:#?}", report.checks);
-    assert!(report.checks.iter().any(|c| c.name == "artwork" && c.detail == "no picture for this model"));
+    assert!(report.checks.iter().any(|c| c.name == "artwork" && c.detail == "no picture, no logo"));
+}
+
+#[test]
+fn a_picture_and_a_logo_both_pass() {
+    let report = run(Faults::default(), "printer-logo");
+    let detail = &report.checks.iter().find(|c| c.name == "artwork").unwrap().detail;
+    assert!(detail.starts_with("picture: ") && detail.contains(", logo: "), "{detail}");
 }
 
 #[test]

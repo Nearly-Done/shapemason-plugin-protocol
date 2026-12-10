@@ -444,15 +444,22 @@ fn check_artwork<T: Transport>(client: &mut Client<T>, machine: &Machine, report
         .call::<ArtworkResult>(Call::Artwork(ArtworkParams { machine_model: machine.model.clone() }))
         .map_err(|e| e.to_string())
         .and_then(|r| {
-            let Some(r) = r.picture else { return Ok("no picture for this model".into()) };
-            ensure(
-                matches!(r.media_type.as_str(), "image/png" | "image/jpeg" | "image/svg+xml"),
-                format!("media type {} isn't png, jpeg or svg", r.media_type),
-            )?;
-            ensure(matches!(r.image, FileRef::Inline { .. }), "the picture must come back inline")?;
-            let bytes = r.image.read()?;
-            ensure(!bytes.is_empty(), "the picture is empty")?;
-            Ok(format!("{} bytes of {}", bytes.len(), r.media_type))
+            let mut said = Vec::new();
+            for (what, p) in [("picture", &r.picture), ("logo", &r.logo)] {
+                let Some(p) = p else {
+                    said.push(format!("no {what}"));
+                    continue;
+                };
+                ensure(
+                    matches!(p.media_type.as_str(), "image/png" | "image/jpeg" | "image/svg+xml"),
+                    format!("the {what}'s media type {} isn't png, jpeg or svg", p.media_type),
+                )?;
+                ensure(matches!(p.image, FileRef::Inline { .. }), format!("the {what} must come back inline"))?;
+                let bytes = p.image.read()?;
+                ensure(!bytes.is_empty(), format!("the {what} is empty"))?;
+                said.push(format!("{what}: {} bytes of {}", bytes.len(), p.media_type));
+            }
+            Ok(said.join(", "))
         });
     report.record("artwork", outcome);
 

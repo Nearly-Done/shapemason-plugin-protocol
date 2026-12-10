@@ -4,6 +4,16 @@ Each tag's additions, newest first. Every addition keeps the protocol at version
 
 The Rust crate is at 0.x, so a minor tag may still need a small source change from Rust code that builds the crate's structs field by field. Each entry says so where it does.
 
+## Since v0.5.0
+
+### A maker's logo beside the printer picture
+
+`artwork` can also return the maker's `logo` for the model, and any picture can be marked `monochrome`: a one-colour mark a host may draw in its own text colour, so a dark logo stays visible on a dark background (PROTOCOL.md, "Methods"). A v0.5.0 answer, with neither, serialises byte for byte as before.
+
+- **Plugin:** add `logo` to `artwork`'s result once it has the maker's logo; set `monochrome` on a one-colour mark. Rust code changes: struct literals of `ArtworkResult` add `logo: None`, and of `Picture` `monochrome: false`.
+- **Host:** show `logo` beside the picture when it comes; draw a `monochrome` picture as a template in the text colour. A host that ignores both keeps working.
+- **Conformance:** `artwork` checks a `logo` as it checks the picture: png, jpeg or svg, inline, not empty.
+
 ## Since v0.4.0
 
 ### Reading a printer, printer pictures, and the nozzle in the job

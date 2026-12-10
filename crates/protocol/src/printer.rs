@@ -268,6 +268,10 @@ pub struct ArtworkResult {
     /// The model's picture. Absent when the plugin has none for that model.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub picture: Option<Picture>,
+    /// The logo of the model's maker, for a host to show beside its picture. Absent when the
+    /// plugin has none (since v0.6.0).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub logo: Option<Picture>,
 }
 
 /// A picture of a printer model.
@@ -278,6 +282,11 @@ pub struct Picture {
     pub image: crate::FileRef,
     /// `image/png`, `image/jpeg` or `image/svg+xml`.
     pub media_type: String,
+    /// A one-colour mark: a host may draw it in its own text colour (so a dark logo stays
+    /// visible on a dark background), using only its shape. Absent or false: draw it as it is
+    /// (since v0.6.0).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub monochrome: bool,
 }
 
 #[cfg(test)]
@@ -329,5 +338,17 @@ mod tests {
         assert_eq!(serde_json::to_string(&r).unwrap(), wire);
         let refused: PrinterStateResult = serde_json::from_str(r#"{"status":"accessRefused"}"#).unwrap();
         assert_eq!((refused.status, refused.state), (ReadStatus::AccessRefused, None));
+    }
+
+    #[test]
+    fn artwork_keeps_a_v0_5_answer_and_carries_a_monochrome_logo() {
+        let old = r#"{"picture":{"image":{"base64":"AA=="},"mediaType":"image/png"}}"#;
+        let r: ArtworkResult = serde_json::from_str(old).unwrap();
+        assert_eq!((r.logo.as_ref(), r.picture.as_ref().unwrap().monochrome), (None, false));
+        assert_eq!(serde_json::to_string(&r).unwrap(), old);
+        let new = r#"{"picture":{"image":{"base64":"AA=="},"mediaType":"image/png"},"logo":{"image":{"base64":"AA=="},"mediaType":"image/svg+xml","monochrome":true}}"#;
+        let r: ArtworkResult = serde_json::from_str(new).unwrap();
+        assert!(r.logo.as_ref().unwrap().monochrome);
+        assert_eq!(serde_json::to_string(&r).unwrap(), new);
     }
 }
