@@ -90,6 +90,13 @@
           "description": "The plugin's machine id.",
           "type": "string"
         },
+        "nozzleVariant": {
+          "description": "The nozzle's flow variant, one of the machine's `nozzleVariants`. Absent: the machine's\nfirst, as before this field existed. A plugin refuses one the machine doesn't list with\n`invalidParams`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "plate": {
           "description": "The plate id; the machine's first plate when absent.",
           "type": [

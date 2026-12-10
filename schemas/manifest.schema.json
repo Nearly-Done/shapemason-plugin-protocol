@@ -4,6 +4,10 @@
   "description": "The answer to `manifest`. The app lists each plugin's licence and source in its About window.",
   "type": "object",
   "properties": {
+    "artwork": {
+      "description": "The plugin answers `artwork` with a picture of each of its printer models. Absent or false:\na host never calls `artwork`.",
+      "type": "boolean"
+    },
     "capabilities": {
       "description": "The methods it answers beyond `manifest`.",
       "type": "array",
@@ -45,6 +49,17 @@
         }
       ]
     },
+    "printerState": {
+      "description": "Present when the plugin reads printers: the host may then call `printerState`. It says what\nsign-in the plugin's printers need. Absent: a host never calls `printerState`.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PrinterStateSupport"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "protocols": {
       "description": "The protocol versions it speaks.",
       "type": "array",
@@ -80,8 +95,37 @@
     "capabilities"
   ],
   "$defs": {
+    "AccessField": {
+      "description": "One value a host asks the user for, such as an access code. The host draws its prompt from\nthese and stores the answers itself; the plugin never stores them.",
+      "type": "object",
+      "properties": {
+        "hint": {
+          "description": "A sentence on where to find it, shown under the field.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Stable within the plugin (`accessCode`); `printerState`'s `access` is keyed by it.",
+          "type": "string"
+        },
+        "label": {
+          "description": "Shown to people (`Access code`).",
+          "type": "string"
+        },
+        "secret": {
+          "description": "The value is a secret: the host masks it and keeps it in the system's secure storage.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ]
+    },
     "Capability": {
-      "description": "One method a plugin may offer.",
+      "description": "One method a plugin may offer. This list is closed: a host on an older tag can't read a value\nadded later, so methods added since v0.4.0 are offered through optional manifest fields instead\n(`presetPacks`, `printerState`, `artwork`).",
       "type": "string",
       "enum": [
         "machines",
@@ -151,6 +195,19 @@
           "description": "The plugin can fetch a pack itself, from wherever its host pointed it at start (outside the\nprotocol), when the host hasn't supplied it. Absent or false: the plugin needs the host to\nsupply every pack, and answers `internal` for a request whose pack it doesn't have.",
           "type": "boolean",
           "default": false
+        }
+      }
+    },
+    "PrinterStateSupport": {
+      "description": "The manifest's `printerState`: present when the plugin answers `printerState`.",
+      "type": "object",
+      "properties": {
+        "access": {
+          "description": "What a host asks the user for before reading one of the plugin's printers, unless\n[`crate::DiscoveredPrinter::access`] says otherwise for that printer. Empty: no sign-in.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AccessField"
+          }
         }
       }
     },

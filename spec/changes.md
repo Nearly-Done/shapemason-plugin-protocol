@@ -4,6 +4,17 @@ Each tag's additions, newest first. Every addition keeps the protocol at version
 
 The Rust crate is at 0.x, so a minor tag may still need a small source change from Rust code that builds the crate's structs field by field. Each entry says so where it does.
 
+## Since v0.4.0
+
+### Reading a printer, printer pictures, and the nozzle in the job
+
+A plugin can read one of its printers (nozzle, plate, loaded filaments) and supply printer pictures; the job can name the nozzle's flow variant; `presets` can take the build plate. Both new methods are offered through optional manifest fields, not `capabilities`, so a v0.4.0 host still reads the manifest (PROTOCOL.md, "Methods" and "Reading a printer"). Payloads that use none of this serialise byte for byte as before.
+
+- **Plugin:** declare `printerState` (with the `access` fields its printers need) once `printerState` answers, and `artwork: true` once `artwork` does. Never log or echo an access value. Set `account` on a discovered printer tied to an online account, and `access` on one that needs other fields than the manifest's. List `nozzleMaterials` on machines, honour `job.machine.nozzleVariant` in `export` (refusing one the machine doesn't list), and fit per-filament plate values to `presets`' `plate`. A plugin in a browser leaves `printerState` out. Rust code changes: `Plugin::presets` takes `PresetsParams` (`machine`, `plate`) instead of `MachineParams`; struct literals of `Manifest` add `printer_state: None, artwork: false`, of `Machine` `nozzle_materials: vec![]`, of `DiscoveredPrinter` `account: false, access: None`, and of `JobMachine` `nozzle_variant: None` (or `..Default::default()`: `JobMachine` now derives `Default`). `Plugin` gains `printer_state` and `artwork`, which refuse with `unsupportedMethod` by default.
+- **Host:** when the manifest has `printerState`, ask the user for the printer's access fields (a discovered printer's own `access`, else the manifest's), keep secret ones in secure storage, and send `printerState`; show each `status` differently. Use `account` rather than reading `notes`. Call `artwork` only when the manifest sets it, and cache pictures by model. Send `nozzleVariant` and the `presets` `plate` when the user chose them. A host that uses none of this keeps working with every plugin.
+- **Conformance:** for a manifest with `printerState`: access field ids are unique, with ids and labels; a read without the access fields gives `accessRequired` (when there are any); a read of an address that can't answer (192.0.2.1, timeout 500 ms) gives `unreachable` with no state, within the timeout plus 2.5 s, and the reply never repeats the access value sent. For a manifest with `artwork`: the first machine's model gets an inline png, jpeg or svg picture, or none, and an unknown model is refused with `invalidParams`. Plugins without these fields get exactly the v0.4.0 checks.
+- **Docs:** PROTOCOL.md now says every request carries `params`, as the crate has always required.
+
 ## Since v0.3.0
 
 ### Objects on more than one plate (#6)

@@ -39,6 +39,14 @@ pub struct Manifest {
     /// never calls those methods.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub preset_packs: Option<PresetPacks>,
+    /// Present when the plugin reads printers: the host may then call `printerState`. It says what
+    /// sign-in the plugin's printers need. Absent: a host never calls `printerState`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub printer_state: Option<crate::printer::PrinterStateSupport>,
+    /// The plugin answers `artwork` with a picture of each of its printer models. Absent or false:
+    /// a host never calls `artwork`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub artwork: bool,
 }
 
 /// How a plugin gets the preset packs it needs.
@@ -52,7 +60,9 @@ pub struct PresetPacks {
     pub fetches: bool,
 }
 
-/// One method a plugin may offer.
+/// One method a plugin may offer. This list is closed: a host on an older tag can't read a value
+/// added later, so methods added since v0.4.0 are offered through optional manifest fields instead
+/// (`presetPacks`, `printerState`, `artwork`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum Capability {
@@ -165,6 +175,25 @@ mod tests {
         // `fetches` defaults to false.
         let m: Manifest = serde_json::from_str(&old.replace("}", r#","presetPacks":{}}"#)).unwrap();
         assert_eq!(m.preset_packs, Some(PresetPacks { fetches: false }));
+    }
+
+    #[test]
+    fn manifest_printer_state_and_artwork_are_optional_and_round_trip() {
+        let old = r#"{"id":"x","name":"X","version":"0.0.0","licence":"MIT","source":"-","protocols":[1],"capabilities":["machines"]}"#;
+        let m: Manifest = serde_json::from_str(old).unwrap();
+        assert_eq!((m.printer_state.clone(), m.artwork), (None, false));
+        assert_eq!(serde_json::to_string(&m).unwrap(), old);
+        let new = old.replace(
+            "]}",
+            r#"],"printerState":{"access":[{"id":"code","label":"Access code","hint":"On the printer's screen.","secret":true}]},"artwork":true}"#,
+        );
+        let m: Manifest = serde_json::from_str(&new).unwrap();
+        assert!(m.artwork);
+        assert!(m.printer_state.as_ref().unwrap().access[0].secret);
+        assert_eq!(serde_json::to_string(&m).unwrap(), new);
+        // A plugin whose printers need no sign-in.
+        let m: Manifest = serde_json::from_str(&old.replace("]}", r#"],"printerState":{}}"#)).unwrap();
+        assert!(m.printer_state.unwrap().access.is_empty());
     }
 
     #[test]

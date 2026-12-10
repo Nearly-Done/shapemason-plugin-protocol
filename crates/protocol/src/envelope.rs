@@ -4,7 +4,10 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::methods::{AddPresetPackParams, DiscoverParams, ExportParams, ImportParams, MachineParams, PurgeParams};
+use crate::methods::{
+    AddPresetPackParams, DiscoverParams, ExportParams, ImportParams, MachineParams, PresetsParams, PurgeParams,
+};
+use crate::printer::{ArtworkParams, PrinterStateParams};
 
 /// One request from the app to a plugin.
 ///
@@ -30,7 +33,7 @@ pub enum Call {
     /// The printers the plugin knows. Returns [`crate::MachinesResult`].
     Machines(Empty),
     /// The process and material presets for one machine. Returns [`crate::PresetsResult`].
-    Presets(MachineParams),
+    Presets(PresetsParams),
     /// How catalogue settings map onto the slicer's own. Returns [`crate::SettingMapResult`].
     SettingMap(MachineParams),
     /// Purge volumes between the job's materials. Returns [`crate::PurgeResult`].
@@ -46,6 +49,11 @@ pub enum Call {
     PresetPack(MachineParams),
     /// Hand the plugin a pack it asked for (manifest field `presetPacks`). Returns an empty object.
     AddPresetPack(AddPresetPackParams),
+    /// Read one printer's nozzle, plate and loaded filaments (manifest field `printerState`).
+    /// Returns [`crate::PrinterStateResult`].
+    PrinterState(PrinterStateParams),
+    /// A picture of a printer model (manifest field `artwork`). Returns [`crate::ArtworkResult`].
+    Artwork(ArtworkParams),
 }
 
 impl Call {
@@ -62,6 +70,8 @@ impl Call {
             Call::Discover(_) => "discover",
             Call::PresetPack(_) => "presetPack",
             Call::AddPresetPack(_) => "addPresetPack",
+            Call::PrinterState(_) => "printerState",
+            Call::Artwork(_) => "artwork",
         }
     }
 }

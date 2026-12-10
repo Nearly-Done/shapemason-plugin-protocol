@@ -19,6 +19,10 @@ pub struct Machine {
     /// Nozzle flow variants the machine takes (`Standard`, `High Flow`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub nozzle_variants: Vec<String>,
+    /// Nozzle materials the machine takes (`Stainless steel`, `Hardened steel`), so a host can name
+    /// what a printer reports fitted.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub nozzle_materials: Vec<String>,
     /// Width, depth, height in mm.
     pub build_volume: [f64; 3],
     /// The printable area's outline on the bed, in mm, counter-clockwise.

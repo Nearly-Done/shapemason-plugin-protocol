@@ -12,7 +12,7 @@ The host starts the plugin program and keeps it running. Each request is one lin
 
 - `protocol` is the version the host speaks; a plugin that doesn't speak it answers `unsupportedProtocol`.
 - `id` is any number the host chooses; the response echoes it.
-- `params` may be left out when a method takes none.
+- Every request carries `params`: an object, empty (`{}`) when the method takes none.
 - Field names are `camelCase`. Enum values are `camelCase` strings.
 
 ### Over messages (browser workers)
@@ -32,22 +32,55 @@ The Rust crate offers `serve::handle_message`, which takes one request string an
 
 ## Methods
 
-The host always calls `manifest` first and calls only the methods the manifest lists in `capabilities`. Schemas for every `params` and `result` are in [`schemas/`](schemas).
+The host always calls `manifest` first and calls only the methods the manifest offers: those listed in `capabilities`, and those offered by an optional manifest field (`presetPacks`, `printerState`, `artwork`). The `capabilities` list is closed, because a host on an older tag can't read a value added later, so new optional methods are offered through manifest fields instead. Schemas for every `params` and `result` are in [`schemas/`](schemas).
 
 | Method | Params | Result |
 | --- | --- | --- |
-| `manifest` | none | `id` (the plugin's short name, as in its program name `shapesetter-plugin-<id>`), `name`, `version`, `licence` (SPDX), `source` (URL), `protocols`, `capabilities`, `exportFormats` (`id`, `name`, `extension`), `slicers`? (`name`, `formats`, `macos`? with `bundleIds`, `appNames`, `versionKey`?), `presetPacks`? (`fetches`), `multiPlate`? (true when `export` writes more than one plate) |
-| `machines` | none | `machines`: each with `id`, `name`, `vendor`, `model`, `nozzleDiameter`, `nozzleVariants`, `buildVolume`, `printableArea`, `plates` (the first is the default), `filamentSlots`, `enclosed`, `maxNozzleTemperature`, `layerHeight` range, `defaultProcess`, `defaultMaterials` |
-| `presets` | `machine` | `process` and `materials` presets for that machine; each has `id`, `name`, and `values`: the catalogue settings it sets, by catalogue id. Materials also carry `material`, `vendor`, `filamentId`, `support` and `nozzleTemperature` |
+| `manifest` | none | `id` (the plugin's short name, as in its program name `shapesetter-plugin-<id>`), `name`, `version`, `licence` (SPDX), `source` (URL), `protocols`, `capabilities`, `exportFormats` (`id`, `name`, `extension`), `slicers`? (`name`, `formats`, `macos`? with `bundleIds`, `appNames`, `versionKey`?), `presetPacks`? (`fetches`), `multiPlate`? (true when `export` writes more than one plate), `printerState`? (`access`: the fields to ask for before reading a printer), `artwork`? (true when the plugin answers `artwork`) |
+| `machines` | none | `machines`: each with `id`, `name`, `vendor`, `model`, `nozzleDiameter`, `nozzleVariants`, `nozzleMaterials`?, `buildVolume`, `printableArea`, `plates` (the first is the default), `filamentSlots`, `enclosed`, `maxNozzleTemperature`, `layerHeight` range, `defaultProcess`, `defaultMaterials` |
+| `presets` | `machine`, `plate`? | `process` and `materials` presets for that machine; each has `id`, `name`, and `values`: the catalogue settings it sets, by catalogue id. Materials also carry `material`, `vendor`, `filamentId`, `support` and `nozzleTemperature` |
 | `settingMap` | `machine` | `settings`: for each catalogue setting the plugin can express, its slicer `keys`, the `scopes` it accepts, the `options` it takes (for a choice) and a `note` |
 | `purge` | `machine`, `slots` | `matrix`: n×n in mm³ for the n slots, row = from, column = to |
 | `export` | `job`, `files`, `format`, `output`?, `slicerVersion`? | `file` (the project written), `warnings` |
 | `import` | `file`, `meshDir`? | `job`, `files`, `warnings`: a job read from a slicer project (defined, not yet used) |
-| `discover` | `timeoutMs`? | `printers`: those found on the local network, each with `id` (its serial), `name`, `model` (a `machines` model, when known), `reportedModel`, `address` and `notes`. Offered under the capability `discovery` |
+| `discover` | `timeoutMs`? | `printers`: those found on the local network, each with `id` (its serial), `name`, `model` (a `machines` model, when known), `reportedModel`, `address`, `notes`, `account`? (true when the printer is tied to an online account) and `access`? (the printer's own access fields, when they differ from the manifest's). Offered under the capability `discovery` |
 | `presetPack` | `machine` | `needed`?: the pack the plugin needs before it can answer `presets`, `settingMap`, `purge` or `export` for that machine, as `id`, `path` and `bytes`?; absent when it needs none or has it. Offered when the manifest has `presetPacks` |
 | `addPresetPack` | `id`, `file` | `{}`: the plugin loads the pack, or refuses it with `invalidParams`. Offered when the manifest has `presetPacks` |
+| `printerState` | `printer` (`id`, `address`, `model`?), `access`?, `timeoutMs`? | `status` (`ok`, `accessRequired`, `accessRefused` or `unreachable`), `message`?, `state`?: what the printer reports. Offered when the manifest has `printerState` (see Reading a printer) |
+| `artwork` | `machineModel` | `picture`?: `image` (inline) and `mediaType` (`image/png`, `image/jpeg` or `image/svg+xml`); absent when the plugin has no picture for that model. Offered when the manifest sets `artwork` |
 
 `discover` listens for up to `timeoutMs` (the plugin's default when absent, a few seconds) and answers with every printer heard, once each. It only listens and reads what printers announce: it never connects to a printer, signs in, or sends one anything. A printer doesn't report its nozzle, so `model` names a model, not a machine; the host picks the machine with the user. A plugin in a browser can't listen, so it leaves `discovery` out.
+
+`presets` takes an optional `plate`, a plate id of the machine, so per-filament values that depend on the plate (plate temperatures) fit it; absent, the machine's first plate.
+
+### Reading a printer
+
+A plugin whose manifest has `printerState` can read one of its printers once: the nozzle fitted, the build plate and the filament loaded in each unit. The manifest's `printerState.access` lists what to ask the user for first (each field an `id`, a `label`, a `hint`? and `secret`?, true for a value to mask and keep in secure storage); a printer from `discover` may name its own `access` instead. An empty list means no sign-in.
+
+The host sends `printerState` with the printer's `id`, `address` and `model` (when known), the user's answers in `access` keyed by field `id`, and `timeoutMs`. The plugin connects, reads, disconnects and answers with a `status`:
+
+| `status` | When |
+| --- | --- |
+| `ok` | The printer answered; `state` holds what it reported |
+| `accessRequired` | An access field the printer needs was left out; the host asks the user and tries again |
+| `accessRefused` | The printer refused the values given |
+| `unreachable` | Nothing answered at the address within `timeoutMs` |
+
+These are results, not errors: `internal` is for the plugin failing, and `invalidParams` for params it can't use. `message` is a sentence for the user.
+
+Every field of `state` is optional, because printers differ in what they report:
+
+| Field | |
+| --- | --- |
+| `machine` | The plugin's machine id for the printer as fitted, when it can tell |
+| `nozzles` | Each fitted nozzle: `position` (from 1), `diameter`?, `variant`? (one of the machine's `nozzleVariants`), `material`? (one of its `nozzleMaterials`) |
+| `plate` | `id`? (a plate id of the machine), `name`?, and `certainty`: `observed` (on the bed now) or `lastSeen` (the last job's plate, a suggestion) |
+| `units` | Where filament is loaded: each with a stable `id`, a `name`, a `kind` (`feeder` or `external`) and its `slots`, empty ones included |
+| `firmware`, `notes` | As reported, and anything else worth showing |
+
+A slot has a `position` (from 1), `loaded`, and as far as the printer reports them: `material` (the material preset the plugin matched, by id), `match` (`exact`: by the reported filament id; `byType`: a generic preset of the reported type; `none`), `filamentId`, `materialType`, `name`, `vendor`, `colours`, `nozzleTemperature` (a range, °C), `spoolWeight` (g), `remaining` (percent) and `tagged` (the spool's details came from its tag).
+
+Access values are secrets. A plugin never logs them, writes them anywhere, or repeats them in a reply, a message or an error; the Rust crate's `Secret` type keeps them out of `Debug` output. The host stores them (Shape Setter uses the system keychain) and sends them only in `printerState`. A plugin in a browser can't connect to a printer, so it leaves `printerState` out of its manifest.
 
 ### Files
 
@@ -92,7 +125,7 @@ The job is what the user is printing and every setting they changed, independent
 | Field | |
 | --- | --- |
 | `title` | Shown as the plate or project name |
-| `machine` | `plugin`, `id` (from `machines`), `plate` (optional; the machine's default otherwise), `slots`: one per loaded filament, each `material` (a preset id from `presets`) and `colour` (`#RRGGBB`) |
+| `machine` | `plugin`, `id` (from `machines`), `plate` (optional; the machine's default otherwise), `nozzleVariant` (optional, one of the machine's `nozzleVariants`; its first otherwise), `slots`: one per loaded filament, each `material` (a preset id from `presets`) and `colour` (`#RRGGBB`) |
 | `presets.process` | The base process preset |
 | `objects` | `id`, `name`, `mesh` (a key in `files`), `slot` (from 1), `plate` (the project plate it goes on, from 1; plate 1 when left out), `position` (bed X/Y in mm on its plate; the plugin places it when left out), `rotationZ` (degrees) |
 | `changes` | Changes against the presets, in order; a later change to the same setting and scope wins |

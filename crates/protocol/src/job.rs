@@ -23,7 +23,7 @@ pub struct Job {
     pub changes: Vec<Change>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct JobMachine {
     /// The plugin's manifest id (`bambu`).
@@ -33,6 +33,11 @@ pub struct JobMachine {
     /// The plate id; the machine's first plate when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plate: Option<String>,
+    /// The nozzle's flow variant, one of the machine's `nozzleVariants`. Absent: the machine's
+    /// first, as before this field existed. A plugin refuses one the machine doesn't list with
+    /// `invalidParams`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nozzle_variant: Option<String>,
     /// The loaded filaments, slot 1 first.
     pub slots: Vec<Slot>,
 }
@@ -142,6 +147,16 @@ mod plate_tests {
         let text = V0_3_0.replace(r#""slot":1,"position""#, r#""slot":1,"plate":2,"position""#);
         let job: Job = serde_json::from_str(&text).unwrap();
         assert_eq!(job.objects[0].plate, Some(2));
+        assert_eq!(serde_json::to_string(&job).unwrap(), text);
+    }
+
+    #[test]
+    fn a_nozzle_variant_is_optional_and_round_trips() {
+        let job: Job = serde_json::from_str(V0_3_0).unwrap();
+        assert_eq!(job.machine.nozzle_variant, None);
+        let text = V0_3_0.replace(r#""id":"m","#, r#""id":"m","nozzleVariant":"High Flow","#);
+        let job: Job = serde_json::from_str(&text).unwrap();
+        assert_eq!(job.machine.nozzle_variant.as_deref(), Some("High Flow"));
         assert_eq!(serde_json::to_string(&job).unwrap(), text);
     }
 

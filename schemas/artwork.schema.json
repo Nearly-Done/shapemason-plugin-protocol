@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArtworkResult",
+  "type": "object",
+  "properties": {
+    "picture": {
+      "description": "The model's picture. Absent when the plugin has none for that model.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Picture"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "FileRef": {
+      "description": "A file: a path on the machine both programs run on, or its bytes inline as base64.\n\nA native host passes paths. A web host, where a plugin runs in its own worker with no file\nsystem, always sends files inline and never gives an output path, and the plugin returns its\nfiles inline too.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "base64": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "base64"
+          ]
+        }
+      ]
+    },
+    "Picture": {
+      "description": "A picture of a printer model.",
+      "type": "object",
+      "properties": {
+        "image": {
+          "description": "The picture's bytes, always inline, so a host can cache it by model.",
+          "$ref": "#/$defs/FileRef"
+        },
+        "mediaType": {
+          "description": "`image/png`, `image/jpeg` or `image/svg+xml`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "image",
+        "mediaType"
+      ]
+    }
+  }
+}

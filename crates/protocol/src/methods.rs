@@ -10,11 +10,21 @@ use crate::files::FileRef;
 use crate::job::{Job, Slot};
 use crate::machine::Machine;
 
-/// `presets`, `settingMap` and `presetPack` take the machine they are about.
+/// `settingMap` and `presetPack` take the machine they are about.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct MachineParams {
     pub machine: String,
+}
+
+/// `presets`: the machine, and the build plate, so per-filament plate temperatures fit it.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct PresetsParams {
+    pub machine: String,
+    /// A [`crate::Plate::id`] of the machine. Absent: its first plate, as before this field existed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plate: Option<String>,
 }
 
 /// `machines`.
@@ -167,6 +177,13 @@ pub struct DiscoveredPrinter {
     /// Things worth showing next to it: `LAN only`, `In use`…
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<String>,
+    /// The printer is tied to an online account, so the host can say so without reading `notes`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub account: bool,
+    /// What reading this printer needs, when it differs from the manifest's
+    /// `printerState.access`. Absent: the manifest's fields apply.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub access: Option<Vec<crate::printer::AccessField>>,
 }
 
 /// `import`.

@@ -12,6 +12,9 @@ The checks start a plugin, ask it everything its manifest says it answers, and c
 - `export <format> ...`: for each export format, a job of one cube is exported (see below).
 - `export <format> on two plates`, `export <format> refuses plate 0`: only when the manifest sets `multiPlate`. A job of two cubes, the first with no `plate` (so plate 1) and the second on plate 2, must export to a non-empty file, returned inline; a job with an object on plate 0 must be refused with `invalidParams`. Whether each cube landed on its plate is the plugin's own tests' to check: the project format is the plugin's.
 
+- `printerState without access`, `printerState of a silent address`: only when the manifest has `printerState`, and the first only when it lists access fields. The checks never reach a real printer: they read 192.0.2.1 (reserved for documentation, so nothing answers) with a 500 ms timeout. Without the access fields the status must be `accessRequired`; with every field answered it must be `unreachable`, with no state, within 3 s, and the reply must not contain the access value sent in any form. A failed read answered as an error fails ("a failed read is a status"). The manifest check also requires unique access field ids, each with a label.
+- `artwork`, `artwork refuses an unknown model`: only when the manifest sets `artwork`. The first machine's model gets a picture, inline and non-empty, of `image/png`, `image/jpeg` or `image/svg+xml`, or no picture ("no picture for this model" passes); a model that can't exist is refused with `invalidParams`.
+
 ## File modes
 
 | Mode | Matches | Meshes | `output` | Export checks |

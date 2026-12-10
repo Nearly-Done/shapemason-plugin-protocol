@@ -82,6 +82,13 @@
           "type": "number",
           "format": "double"
         },
+        "nozzleMaterials": {
+          "description": "Nozzle materials the machine takes (`Stainless steel`, `Hardened steel`), so a host can name\nwhat a printer reports fitted.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "nozzleVariants": {
           "description": "Nozzle flow variants the machine takes (`Standard`, `High Flow`).",
           "type": "array",

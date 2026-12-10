@@ -61,7 +61,7 @@
           "const": "presets"
         },
         "params": {
-          "$ref": "#/$defs/MachineParams"
+          "$ref": "#/$defs/PresetsParams"
         }
       },
       "required": [
@@ -187,6 +187,40 @@
         "method",
         "params"
       ]
+    },
+    {
+      "description": "Read one printer's nozzle, plate and loaded filaments (manifest field `printerState`).\nReturns [`crate::PrinterStateResult`].",
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "const": "printerState"
+        },
+        "params": {
+          "$ref": "#/$defs/PrinterStateParams"
+        }
+      },
+      "required": [
+        "method",
+        "params"
+      ]
+    },
+    {
+      "description": "A picture of a printer model (manifest field `artwork`). Returns [`crate::ArtworkResult`].",
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "const": "artwork"
+        },
+        "params": {
+          "$ref": "#/$defs/ArtworkParams"
+        }
+      },
+      "required": [
+        "method",
+        "params"
+      ]
     }
   ],
   "required": [
@@ -210,6 +244,19 @@
       "required": [
         "id",
         "file"
+      ]
+    },
+    "ArtworkParams": {
+      "description": "`artwork`: a picture of a printer model.",
+      "type": "object",
+      "properties": {
+        "machineModel": {
+          "description": "A [`crate::Machine::model`].",
+          "type": "string"
+        }
+      },
+      "required": [
+        "machineModel"
       ]
     },
     "Author": {
@@ -407,6 +454,13 @@
           "description": "The plugin's machine id.",
           "type": "string"
         },
+        "nozzleVariant": {
+          "description": "The nozzle's flow variant, one of the machine's `nozzleVariants`. Absent: the machine's\nfirst, as before this field existed. A plugin refuses one the machine doesn't list with\n`invalidParams`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "plate": {
           "description": "The plate id; the machine's first plate when absent.",
           "type": [
@@ -501,7 +555,7 @@
       ]
     },
     "MachineParams": {
-      "description": "`presets`, `settingMap` and `presetPack` take the machine they are about.",
+      "description": "`settingMap` and `presetPack` take the machine they are about.",
       "type": "object",
       "properties": {
         "machine": {
@@ -510,6 +564,78 @@
       },
       "required": [
         "machine"
+      ]
+    },
+    "PresetsParams": {
+      "description": "`presets`: the machine, and the build plate, so per-filament plate temperatures fit it.",
+      "type": "object",
+      "properties": {
+        "machine": {
+          "type": "string"
+        },
+        "plate": {
+          "description": "A [`crate::Plate::id`] of the machine. Absent: its first plate, as before this field existed.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "machine"
+      ]
+    },
+    "PrinterStateParams": {
+      "description": "`printerState`: read one printer once.",
+      "type": "object",
+      "properties": {
+        "access": {
+          "description": "The user's answers to the printer's access fields, by [`AccessField::id`]. A field left out\nwas not answered.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Secret"
+          }
+        },
+        "printer": {
+          "$ref": "#/$defs/PrinterTarget"
+        },
+        "timeoutMs": {
+          "description": "Milliseconds to wait for the printer, at most. Absent: the plugin's own default.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "printer"
+      ]
+    },
+    "PrinterTarget": {
+      "description": "Which printer to read, as `discover` found it or the user entered it.",
+      "type": "object",
+      "properties": {
+        "address": {
+          "description": "Its address on the local network.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The printer's own id ([`crate::DiscoveredPrinter::id`]).",
+          "type": "string"
+        },
+        "model": {
+          "description": "The [`crate::Machine::model`] it is, when known.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "address"
       ]
     },
     "PurgeParams": {
@@ -611,6 +737,10 @@
           ]
         }
       ]
+    },
+    "Secret": {
+      "description": "A value the user typed for an [`AccessField`]. It reads and writes as a plain JSON string; its\n`Debug` form never shows it, so it can't reach a log by accident.",
+      "type": "string"
     },
     "Slot": {
       "description": "One loaded filament.",

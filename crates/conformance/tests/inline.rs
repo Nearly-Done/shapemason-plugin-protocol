@@ -36,6 +36,7 @@ impl Plugin for Exporter {
                 model: "Cube 200".into(),
                 nozzle_diameter: 0.4,
                 nozzle_variants: vec![],
+                nozzle_materials: vec![],
                 build_volume: [200.0, 200.0, 200.0],
                 printable_area: vec![[0.0, 0.0], [200.0, 0.0], [200.0, 200.0], [0.0, 200.0]],
                 plates: vec![Plate { id: "pei".into(), name: "PEI sheet".into() }],
@@ -49,7 +50,7 @@ impl Plugin for Exporter {
         })
     }
 
-    fn presets(&mut self, p: MachineParams) -> Answer<PresetsResult> {
+    fn presets(&mut self, p: PresetsParams) -> Answer<PresetsResult> {
         if p.machine != "cube-200" {
             return Err(invalid("no such machine"));
         }
@@ -141,7 +142,7 @@ fn inline_mode_rejects_a_returned_path() {
         fn machines(&mut self) -> Answer<MachinesResult> {
             self.0.machines()
         }
-        fn presets(&mut self, p: MachineParams) -> Answer<PresetsResult> {
+        fn presets(&mut self, p: PresetsParams) -> Answer<PresetsResult> {
             self.0.presets(p)
         }
         fn export(&mut self, mut p: ExportParams) -> Answer<ExportResult> {

@@ -30,6 +30,7 @@ impl Plugin for Minimal {
                 model: "Cube 200".into(),
                 nozzle_diameter: 0.4,
                 nozzle_variants: vec![],
+                nozzle_materials: vec![],
                 build_volume: [200.0, 200.0, 200.0],
                 printable_area: vec![[0.0, 0.0], [200.0, 0.0], [200.0, 200.0], [0.0, 200.0]],
                 plates: vec![Plate { id: "pei".into(), name: "PEI sheet".into() }],

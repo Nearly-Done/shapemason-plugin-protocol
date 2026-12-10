@@ -29,6 +29,8 @@ fn main() {
         ("import.schema.json", schema::<ImportResult>()),
         ("discover.schema.json", schema::<DiscoverResult>()),
         ("preset-pack.schema.json", schema::<PresetPackResult>()),
+        ("printer-state.schema.json", schema::<PrinterStateResult>()),
+        ("artwork.schema.json", schema::<ArtworkResult>()),
     ];
     let mut stale = vec![];
     for (name, text) in files {

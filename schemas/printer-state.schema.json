@@ -1,0 +1,355 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PrinterStateResult",
+  "type": "object",
+  "properties": {
+    "message": {
+      "description": "A sentence for the user, chiefly when the status isn't `ok`. It never repeats an access value.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "state": {
+      "description": "What the printer reported. Present when `status` is `ok`.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PrinterState"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "status": {
+      "$ref": "#/$defs/ReadStatus"
+    }
+  },
+  "required": [
+    "status"
+  ],
+  "$defs": {
+    "Certainty": {
+      "oneOf": [
+        {
+          "description": "The printer sees the plate on the bed now.",
+          "type": "string",
+          "const": "observed"
+        },
+        {
+          "description": "The plate of the printer's last job: a suggestion, not a fact.",
+          "type": "string",
+          "const": "lastSeen"
+        }
+      ]
+    },
+    "FilamentUnit": {
+      "description": "Somewhere filament is loaded: a feeder unit with several slots, or the external spool holder.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Stable for the printer (`0`, `external`), so a later reading matches it.",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/UnitKind"
+        },
+        "name": {
+          "description": "Shown to people (`AMS 1`, `External spool`).",
+          "type": "string"
+        },
+        "slots": {
+          "description": "Its slots, empty ones included.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/UnitSlot"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind"
+      ]
+    },
+    "InstalledNozzle": {
+      "description": "One fitted nozzle.",
+      "type": "object",
+      "properties": {
+        "diameter": {
+          "description": "mm.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "material": {
+          "description": "One of the machine's [`crate::Machine::nozzle_materials`] (`Hardened steel`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "position": {
+          "description": "From 1, in the printer's own order. A single-nozzle printer reports 1.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "variant": {
+          "description": "One of the machine's [`crate::Machine::nozzle_variants`] (`High Flow`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "position"
+      ]
+    },
+    "Match": {
+      "oneOf": [
+        {
+          "description": "The preset with the reported filament id.",
+          "type": "string",
+          "const": "exact"
+        },
+        {
+          "description": "A generic preset of the reported material type.",
+          "type": "string",
+          "const": "byType"
+        },
+        {
+          "description": "Nothing fits; `material` is absent.",
+          "type": "string",
+          "const": "none"
+        }
+      ]
+    },
+    "PlateReading": {
+      "description": "The build plate a printer reports.",
+      "type": "object",
+      "properties": {
+        "certainty": {
+          "$ref": "#/$defs/Certainty"
+        },
+        "id": {
+          "description": "A [`crate::Plate::id`] of the machine, when the plugin can name it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Shown to people, for a plate the plugin can't name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "certainty"
+      ]
+    },
+    "PrinterState": {
+      "description": "What a printer reported, as far as it reports it. Every field is optional.",
+      "type": "object",
+      "properties": {
+        "firmware": {
+          "description": "The printer's firmware version, as it reports it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "machine": {
+          "description": "The plugin's [`crate::Machine::id`] for the printer as fitted (model and nozzle), when the\nplugin can tell.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notes": {
+          "description": "Anything else worth showing, in plain words.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "nozzles": {
+          "description": "The nozzles fitted, in the printer's own order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InstalledNozzle"
+          }
+        },
+        "plate": {
+          "description": "The build plate, as far as the printer knows it.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PlateReading"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "units": {
+          "description": "Where filament is loaded: each feeder unit, and the external spool holder.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FilamentUnit"
+          }
+        }
+      }
+    },
+    "ReadStatus": {
+      "description": "How a read went. Refusals are a status, not an error: the host shows each differently.",
+      "oneOf": [
+        {
+          "description": "The printer answered; `state` holds what it reported.",
+          "type": "string",
+          "const": "ok"
+        },
+        {
+          "description": "An access field the printer needs was left out. The host asks the user and tries again.",
+          "type": "string",
+          "const": "accessRequired"
+        },
+        {
+          "description": "The printer refused the access values given.",
+          "type": "string",
+          "const": "accessRefused"
+        },
+        {
+          "description": "Nothing answered at the address within the timeout.",
+          "type": "string",
+          "const": "unreachable"
+        }
+      ]
+    },
+    "UnitKind": {
+      "oneOf": [
+        {
+          "description": "A unit that holds several spools and feeds one at a time.",
+          "type": "string",
+          "const": "feeder"
+        },
+        {
+          "description": "A spool outside any unit, fed by hand.",
+          "type": "string",
+          "const": "external"
+        }
+      ]
+    },
+    "UnitSlot": {
+      "description": "One slot of a unit, and the filament in it.",
+      "type": "object",
+      "properties": {
+        "colours": {
+          "description": "`#RRGGBB` or `#RRGGBBAA`; more than one for a multi-colour spool.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "filamentId": {
+          "description": "The vendor's filament id the printer reported ([`crate::MaterialPreset::filament_id`]).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "loaded": {
+          "description": "A spool is in the slot.",
+          "type": "boolean",
+          "default": false
+        },
+        "match": {
+          "description": "How `material` was found.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Match"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "material": {
+          "description": "The material preset the plugin matched, by preset id, for `state.machine` or the target's\nmodel. Absent when nothing matched.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "materialType": {
+          "description": "`PLA`, `PETG`… as reported.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The filament's name as reported (`PLA Basic`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nozzleTemperature": {
+          "description": "The spool's nozzle temperature range, °C.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        "position": {
+          "description": "From 1, as the unit labels its slots.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "remaining": {
+          "description": "Percent of the spool left, 0–100.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "spoolWeight": {
+          "description": "The spool's filament weight when full, g.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "tagged": {
+          "description": "The spool carries a tag the printer read, so its details are the maker's, not typed in.",
+          "type": "boolean"
+        },
+        "vendor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "position"
+      ]
+    }
+  }
+}

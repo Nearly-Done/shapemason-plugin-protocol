@@ -15,10 +15,53 @@
     "printers"
   ],
   "$defs": {
+    "AccessField": {
+      "description": "One value a host asks the user for, such as an access code. The host draws its prompt from\nthese and stores the answers itself; the plugin never stores them.",
+      "type": "object",
+      "properties": {
+        "hint": {
+          "description": "A sentence on where to find it, shown under the field.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Stable within the plugin (`accessCode`); `printerState`'s `access` is keyed by it.",
+          "type": "string"
+        },
+        "label": {
+          "description": "Shown to people (`Access code`).",
+          "type": "string"
+        },
+        "secret": {
+          "description": "The value is a secret: the host masks it and keeps it in the system's secure storage.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ]
+    },
     "DiscoveredPrinter": {
       "description": "A printer found on the local network.",
       "type": "object",
       "properties": {
+        "access": {
+          "description": "What reading this printer needs, when it differs from the manifest's\n`printerState.access`. Absent: the manifest's fields apply.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/AccessField"
+          }
+        },
+        "account": {
+          "description": "The printer is tied to an online account, so the host can say so without reading `notes`.",
+          "type": "boolean"
+        },
         "address": {
           "description": "Its IP address on the local network.",
           "type": "string"

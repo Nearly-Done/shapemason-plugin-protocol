@@ -7,6 +7,7 @@ use crate::PROTOCOL_VERSION;
 use crate::envelope::{Call, Empty, ErrorCode, Request, Response};
 use crate::manifest::Manifest;
 use crate::methods::*;
+use crate::printer::{ArtworkParams, ArtworkResult, PrinterStateParams, PrinterStateResult};
 
 /// A method's failure: its code and a sentence for the user.
 pub type Failure = (ErrorCode, String);
@@ -27,7 +28,7 @@ pub trait Plugin {
     fn machines(&mut self) -> Answer<MachinesResult> {
         unsupported("machines")
     }
-    fn presets(&mut self, _p: MachineParams) -> Answer<PresetsResult> {
+    fn presets(&mut self, _p: PresetsParams) -> Answer<PresetsResult> {
         unsupported("presets")
     }
     fn setting_map(&mut self, _p: MachineParams) -> Answer<SettingMapResult> {
@@ -52,6 +53,15 @@ pub trait Plugin {
     /// Take a pack asked for by `preset_pack`; refuse others with [`invalid`].
     fn add_preset_pack(&mut self, _p: AddPresetPackParams) -> Answer<Empty> {
         unsupported("addPresetPack")
+    }
+    /// Read one printer (manifest field `printerState`). A refusal or a silent printer is a
+    /// [`crate::ReadStatus`], not a failure. Never log or echo `access`.
+    fn printer_state(&mut self, _p: PrinterStateParams) -> Answer<PrinterStateResult> {
+        unsupported("printerState")
+    }
+    /// A picture of a printer model (manifest field `artwork`).
+    fn artwork(&mut self, _p: ArtworkParams) -> Answer<ArtworkResult> {
+        unsupported("artwork")
     }
 }
 
@@ -91,6 +101,8 @@ pub fn handle(plugin: &mut dyn Plugin, line: &str) -> Response {
         Call::Discover(p) => reply(id, plugin.discover(p)),
         Call::PresetPack(p) => reply(id, plugin.preset_pack(p)),
         Call::AddPresetPack(p) => reply(id, plugin.add_preset_pack(p)),
+        Call::PrinterState(p) => reply(id, plugin.printer_state(p)),
+        Call::Artwork(p) => reply(id, plugin.artwork(p)),
     }
 }
 
@@ -143,6 +155,8 @@ mod tests {
                 slicers: vec![],
                 preset_packs: None,
                 multi_plate: false,
+                printer_state: None,
+                artwork: false,
             }
         }
     }
@@ -169,7 +183,8 @@ mod tests {
 
     #[test]
     fn requests_round_trip() {
-        let req = Request { protocol: 1, id: 3, call: Call::Presets(MachineParams { machine: "m".into() }) };
+        let req =
+            Request { protocol: 1, id: 3, call: Call::Presets(PresetsParams { machine: "m".into(), plate: None }) };
         let text = serde_json::to_string(&req).unwrap();
         assert_eq!(text, r#"{"protocol":1,"id":3,"method":"presets","params":{"machine":"m"}}"#);
         assert_eq!(serde_json::from_str::<Request>(&text).unwrap(), req);
@@ -179,6 +194,24 @@ mod tests {
         assert_eq!(serde_json::from_str::<Request>(&text).unwrap(), req);
         let r = handle(&mut Tiny, r#"{"protocol":1,"id":11,"method":"discover","params":{}}"#);
         assert_eq!(r.error.unwrap().code, ErrorCode::UnsupportedMethod);
+    }
+
+    #[test]
+    fn printer_state_and_artwork_parse_and_default_to_unsupported() {
+        let lines = [
+            (
+                r#"{"protocol":1,"id":1,"method":"printerState","params":{"printer":{"id":"S","address":"10.0.0.2","model":"P"},"access":{"code":"x"},"timeoutMs":500}}"#,
+                "printerState",
+            ),
+            (r#"{"protocol":1,"id":2,"method":"artwork","params":{"machineModel":"P"}}"#, "artwork"),
+            (r#"{"protocol":1,"id":3,"method":"presets","params":{"machine":"m","plate":"pei"}}"#, "presets"),
+        ];
+        for (line, method) in lines {
+            let req: Request = serde_json::from_str(line).unwrap();
+            assert_eq!(req.call.method(), method);
+            assert_eq!(serde_json::to_string(&req).unwrap(), line);
+            assert_eq!(handle(&mut Tiny, line).error.unwrap().code, ErrorCode::UnsupportedMethod);
+        }
     }
 
     #[test]

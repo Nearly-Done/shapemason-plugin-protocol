@@ -20,6 +20,8 @@ impl Plugin for P {
             slicers: self.0.clone(),
             preset_packs: None,
             multi_plate: false,
+            printer_state: None,
+            artwork: false,
         }
     }
 }

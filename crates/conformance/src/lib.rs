@@ -167,7 +167,7 @@ pub fn run_with_options<T: Transport>(mut client: Client<T>, scratch: &Path, opt
     // What a plugin doesn't offer, it must refuse with unsupportedMethod.
     let probes: [(Capability, Call); 5] = [
         (Capability::Machines, Call::Machines(Empty {})),
-        (Capability::Presets, Call::Presets(MachineParams { machine: String::new() })),
+        (Capability::Presets, Call::Presets(PresetsParams { machine: String::new(), plate: None })),
         (Capability::SettingMap, Call::SettingMap(MachineParams { machine: String::new() })),
         (Capability::Purge, Call::Purge(PurgeParams { machine: String::new(), slots: vec![] })),
         (Capability::Discovery, Call::Discover(DiscoverParams { timeout_ms: Some(0) })),
@@ -207,7 +207,7 @@ pub fn run_with_options<T: Transport>(mut client: Client<T>, scratch: &Path, opt
     let mut slots = vec![];
     let mut process = machine.default_process.clone();
     if caps.contains(&Capability::Presets) {
-        match client.call::<PresetsResult>(Call::Presets(MachineParams { machine: machine.id.clone() })) {
+        match client.call::<PresetsResult>(Call::Presets(PresetsParams { machine: machine.id.clone(), plate: None })) {
             Ok(p) => {
                 let outcome = check_presets(machine, &p);
                 if outcome.is_ok() {
@@ -263,6 +263,13 @@ pub fn run_with_options<T: Transport>(mut client: Client<T>, scratch: &Path, opt
         report.record("purge", outcome);
     }
 
+    if let Some(support) = &manifest.printer_state {
+        check_printer_state(&mut client, support, machine, &mut report);
+    }
+    if manifest.artwork {
+        check_artwork(&mut client, machine, &mut report);
+    }
+
     if caps.contains(&Capability::Discovery) {
         // A short listen: whatever answers must be well formed; nothing answering is fine.
         let outcome = client
@@ -304,7 +311,7 @@ pub fn run_with_options<T: Transport>(mut client: Client<T>, scratch: &Path, opt
         let job = Job {
             schema: JOB_SCHEMA,
             title: "Conformance".into(),
-            machine: JobMachine { plugin: manifest.id.clone(), id: machine.id.clone(), plate: None, slots },
+            machine: JobMachine { plugin: manifest.id.clone(), id: machine.id.clone(), slots, ..Default::default() },
             presets: JobPresets { process },
             objects: vec![JobObject {
                 id: "cube".into(),
@@ -364,6 +371,97 @@ pub fn run_with_options<T: Transport>(mut client: Client<T>, scratch: &Path, opt
         }
     }
     report
+}
+
+/// An address that never answers: TEST-NET-1, reserved for documentation (RFC 5737).
+const SILENT_ADDRESS: &str = "192.0.2.1";
+/// How long the checks give a read of [`SILENT_ADDRESS`], and the slack allowed past it.
+const READ_TIMEOUT_MS: u32 = 500;
+const READ_SLACK_MS: u128 = 2500;
+
+/// The checks for a plugin whose manifest has `printerState`. They never reach a real printer:
+/// a read of an address that can't answer must come back as a status, in time, without repeating
+/// the access values it was given.
+fn check_printer_state<T: Transport>(
+    client: &mut Client<T>,
+    support: &PrinterStateSupport,
+    machine: &Machine,
+    report: &mut Report,
+) {
+    let target =
+        PrinterTarget { id: "conformance".into(), address: SILENT_ADDRESS.into(), model: Some(machine.model.clone()) };
+    let read = |client: &mut Client<T>, access: BTreeMap<String, Secret>| {
+        let started = std::time::Instant::now();
+        let params = PrinterStateParams { printer: target.clone(), access, timeout_ms: Some(READ_TIMEOUT_MS) };
+        let response = client.send(Call::PrinterState(params)).map_err(|e| e.to_string())?;
+        let took = started.elapsed().as_millis();
+        let text = serde_json::to_string(&response).map_err(|e| e.to_string())?;
+        let result = match (response.result, response.error) {
+            (Some(r), None) => serde_json::from_value::<PrinterStateResult>(r).map_err(|e| e.to_string())?,
+            (_, Some(e)) => {
+                return Err(format!("answered an error ({:?}: {}); a failed read is a status", e.code, e.message));
+            }
+            _ => return Err("a response must have exactly one of result and error".into()),
+        };
+        Ok((result, text, took))
+    };
+
+    let fields: BTreeSet<&str> = support.access.iter().map(|f| f.id.as_str()).collect();
+    if !support.access.is_empty() {
+        let outcome = read(client, BTreeMap::new()).and_then(|(r, _, _)| {
+            ensure(
+                r.status == ReadStatus::AccessRequired,
+                format!("a read without its access fields answered {:?}, not accessRequired", r.status),
+            )?;
+            Ok("asks for access".into())
+        });
+        report.record("printerState without access", outcome);
+    }
+
+    // Every field answered, with a value that must not come back in any form.
+    let secret = "conformance-secret-7f3a";
+    let access = fields.iter().map(|id| (id.to_string(), Secret::new(secret))).collect();
+    let outcome = read(client, access).and_then(|(r, text, took)| {
+        ensure(!text.contains("secret-7f3a"), "the reply repeats an access value")?;
+        ensure(
+            r.status == ReadStatus::Unreachable,
+            format!("a read of an address that can't answer gave {:?}, not unreachable", r.status),
+        )?;
+        ensure(r.state.is_none(), "an unreachable printer can't have a state")?;
+        ensure(
+            took <= READ_TIMEOUT_MS as u128 + READ_SLACK_MS,
+            format!("took {took} ms with a timeout of {READ_TIMEOUT_MS} ms"),
+        )?;
+        Ok(format!("unreachable in {took} ms"))
+    });
+    report.record("printerState of a silent address", outcome);
+}
+
+/// The checks for a plugin whose manifest sets `artwork`: a picture for the first machine's model,
+/// and a refusal for a model that can't exist.
+fn check_artwork<T: Transport>(client: &mut Client<T>, machine: &Machine, report: &mut Report) {
+    let outcome = client
+        .call::<ArtworkResult>(Call::Artwork(ArtworkParams { machine_model: machine.model.clone() }))
+        .map_err(|e| e.to_string())
+        .and_then(|r| {
+            let Some(r) = r.picture else { return Ok("no picture for this model".into()) };
+            ensure(
+                matches!(r.media_type.as_str(), "image/png" | "image/jpeg" | "image/svg+xml"),
+                format!("media type {} isn't png, jpeg or svg", r.media_type),
+            )?;
+            ensure(matches!(r.image, FileRef::Inline { .. }), "the picture must come back inline")?;
+            let bytes = r.image.read()?;
+            ensure(!bytes.is_empty(), "the picture is empty")?;
+            Ok(format!("{} bytes of {}", bytes.len(), r.media_type))
+        });
+    report.record("artwork", outcome);
+
+    let outcome = match client.send(Call::Artwork(ArtworkParams { machine_model: "\u{0}no such model".into() })) {
+        Ok(Response { error: Some(e), .. }) if e.code == ErrorCode::InvalidParams => Ok("refused".into()),
+        Ok(_) => Err("a model that can't exist wasn't refused with invalidParams".into()),
+        Err(e) => Err(e.to_string()),
+    };
+    report.record("artwork refuses an unknown model", outcome);
 }
 
 /// The checks for a plugin whose manifest sets `multiPlate`: a job with an object on plate 2 is
@@ -516,6 +614,13 @@ fn check_manifest(m: &Manifest) -> Result<(), String> {
         m.capabilities.contains(&Capability::Export) == !m.export_formats.is_empty(),
         "export needs exportFormats, and exportFormats need export",
     )?;
+    if let Some(support) = &m.printer_state {
+        let ids: BTreeSet<&str> = support.access.iter().map(|f| f.id.as_str()).collect();
+        ensure(ids.len() == support.access.len(), "printerState access field ids repeat")?;
+        for f in &support.access {
+            ensure(!f.id.is_empty() && !f.label.is_empty(), "a printerState access field needs an id and a label")?;
+        }
+    }
     for s in &m.slicers {
         ensure(!s.name.is_empty(), "a slicer has no name")?;
         ensure(!s.formats.is_empty(), format!("slicer {}: opens no format", s.name))?;
@@ -539,7 +644,7 @@ fn check_manifest(m: &Manifest) -> Result<(), String> {
 fn check_envelope<T: Transport>(client: &mut Client<T>) -> Result<String, String> {
     // A request naming nothing real gets an error and no result. (Wrong protocol versions are
     // covered by the request loop's own tests: the client always sends its own version.)
-    match client.send(Call::Presets(MachineParams { machine: "\u{0}no such machine".into() })) {
+    match client.send(Call::Presets(PresetsParams { machine: "\u{0}no such machine".into(), plate: None })) {
         Ok(Response { error: Some(_), result: None, .. }) => Ok("errors carry no result".into()),
         Ok(Response { result: Some(_), error: None, .. }) => {
             Err("answered a request for a machine that can't exist".into())

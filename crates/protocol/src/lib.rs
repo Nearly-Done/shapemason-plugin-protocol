@@ -16,6 +16,7 @@ pub mod job;
 pub mod machine;
 pub mod manifest;
 pub mod methods;
+pub mod printer;
 pub mod serve;
 
 pub use envelope::{Call, ErrorBody, ErrorCode, Request, Response};
@@ -24,6 +25,11 @@ pub use job::{Author, Change, Job, JobMachine, JobObject, JobPresets, Scope, Slo
 pub use machine::{Machine, Plate, Range};
 pub use manifest::{Capability, ExportFormat, MacosApp, Manifest, PresetPacks, Slicer};
 pub use methods::*;
+pub use printer::{
+    AccessField, ArtworkParams, ArtworkResult, Certainty, FilamentUnit, InstalledNozzle, Match, Picture, PlateReading,
+    PrinterState, PrinterStateParams, PrinterStateResult, PrinterStateSupport, PrinterTarget, ReadStatus, Secret,
+    UnitKind, UnitSlot,
+};
 
 /// The protocol version this crate speaks. A request carries it; a plugin answers a request for a
 /// version it doesn't speak with [`ErrorCode::UnsupportedProtocol`].
