@@ -142,6 +142,7 @@ mod tests {
                 export_formats: vec![],
                 slicers: vec![],
                 preset_packs: None,
+                multi_plate: false,
             }
         }
     }

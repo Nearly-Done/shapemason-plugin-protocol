@@ -16,8 +16,8 @@ impl Plugin for Minimal {
             protocols: vec![1],
             capabilities: vec![Capability::Machines],
             export_formats: vec![],
-            slicers: vec![],
-            preset_packs: None,
+            // Later optional fields keep their defaults, so a new protocol tag needs no change here.
+            ..Default::default()
         }
     }
 

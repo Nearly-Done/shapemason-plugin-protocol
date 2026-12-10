@@ -311,6 +311,7 @@ pub fn run_with_options<T: Transport>(mut client: Client<T>, scratch: &Path, opt
                 name: "Cube".into(),
                 mesh: "cube".into(),
                 slot: 1,
+                plate: None,
                 position: None,
                 rotation_z: 0.0,
             }],
@@ -357,9 +358,51 @@ pub fn run_with_options<T: Transport>(mut client: Client<T>, scratch: &Path, opt
                     Ok(format!("{} bytes inline", bytes.len()))
                 });
             report.record(&format!("export {} inline", format.id), outcome);
+            if manifest.multi_plate {
+                check_plates(&mut client, &job, &mesh, &format.id, &mut report);
+            }
         }
     }
     report
+}
+
+/// The checks for a plugin whose manifest sets `multiPlate`: a job with an object on plate 2 is
+/// exported, and plate 0 is refused. Each project comes back inline.
+fn check_plates<T: Transport>(client: &mut Client<T>, job: &Job, mesh: &FileRef, format: &str, report: &mut Report) {
+    let files = BTreeMap::from([("cube".to_string(), mesh.clone())]);
+    let with_plates = |plates: &[Option<u32>]| {
+        let mut job = job.clone();
+        let first = job.objects[0].clone();
+        job.objects = plates
+            .iter()
+            .enumerate()
+            .map(|(i, plate)| JobObject {
+                id: format!("cube-{}", i + 1),
+                name: format!("Cube {}", i + 1),
+                plate: *plate,
+                ..first.clone()
+            })
+            .collect();
+        ExportParams { job, files: files.clone(), format: format.into(), output: None, slicer_version: None }
+    };
+
+    // Plate 1 left out on the first object, as a job from before plates were numbered has it.
+    let outcome = client
+        .call::<ExportResult>(Call::Export(Box::new(with_plates(&[None, Some(2)]))))
+        .map_err(|e| e.to_string())
+        .and_then(|r| {
+            let bytes = r.file.read()?;
+            ensure(!bytes.is_empty(), "exported file is empty")?;
+            Ok(format!("{} bytes", bytes.len()))
+        });
+    report.record(&format!("export {format} on two plates"), outcome);
+
+    let outcome = match client.send(Call::Export(Box::new(with_plates(&[Some(0)])))) {
+        Ok(Response { error: Some(e), .. }) if e.code == ErrorCode::InvalidParams => Ok("refused".into()),
+        Ok(_) => Err("plates are numbered from 1, but plate 0 wasn't refused with invalidParams".into()),
+        Err(e) => Err(e.to_string()),
+    };
+    report.record(&format!("export {format} refuses plate 0"), outcome);
 }
 
 /// The preset pack checks for `machine`. Returns false when the plugin can't go on without a pack.

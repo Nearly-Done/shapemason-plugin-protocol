@@ -54,8 +54,8 @@ pub struct JobPresets {
     pub process: String,
 }
 
-/// One object on the plate.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+/// One object in the job, on one of its plates.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct JobObject {
     /// Stable within the job; changes scoped to the object name it.
@@ -66,8 +66,14 @@ pub struct JobObject {
     pub mesh: String,
     /// The filament slot it prints with, from 1.
     pub slot: u32,
-    /// Where it sits on the bed: X and Y of its centre in mm, in the plate's coordinates. Absent:
-    /// the plugin lays the objects out in a row across the middle of the plate.
+    /// Which plate of the project it goes on, from 1. Absent: plate 1, so a job written before
+    /// plates were numbered means what it did. This numbers the project's plates; it is not the
+    /// build plate type, which is [`JobMachine::plate`]. Shape Setter sends a plate above 1 only to a
+    /// plugin whose manifest sets `multiPlate`; such a plugin refuses `0` with `invalidParams`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plate: Option<u32>,
+    /// Where it sits on the bed: X and Y of its centre in mm, in its plate's coordinates. Absent:
+    /// the plugin lays out that plate's unplaced objects in a row across the middle of the plate.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub position: Option<[f64; 2]>,
     /// Turn about Z, degrees, counter-clockwise from above.
@@ -116,4 +122,34 @@ pub enum Author {
     Claude,
     Rules,
     Import,
+}
+
+#[cfg(test)]
+mod plate_tests {
+    use super::*;
+
+    const V0_3_0: &str = r##"{"schema":1,"title":"T","machine":{"plugin":"p","id":"m","slots":[{"material":"pla","colour":"#FF0000"}]},"presets":{"process":"standard"},"objects":[{"id":"a","name":"A","mesh":"a","slot":1,"position":[10.0,20.0]}],"changes":[]}"##;
+
+    #[test]
+    fn a_v0_3_0_job_is_unchanged() {
+        let job: Job = serde_json::from_str(V0_3_0).unwrap();
+        assert_eq!(job.objects[0].plate, None);
+        assert_eq!(serde_json::to_string(&job).unwrap(), V0_3_0);
+    }
+
+    #[test]
+    fn a_job_with_plates_round_trips() {
+        let text = V0_3_0.replace(r#""slot":1,"position""#, r#""slot":1,"plate":2,"position""#);
+        let job: Job = serde_json::from_str(&text).unwrap();
+        assert_eq!(job.objects[0].plate, Some(2));
+        assert_eq!(serde_json::to_string(&job).unwrap(), text);
+    }
+
+    #[test]
+    fn the_schema_leaves_plate_optional() {
+        let schema = serde_json::to_value(schemars::schema_for!(Job)).unwrap();
+        let object = &schema["$defs"]["JobObject"];
+        assert!(object["properties"].get("plate").is_some(), "{object}");
+        assert!(!object["required"].as_array().unwrap().iter().any(|r| r == "plate"));
+    }
 }
