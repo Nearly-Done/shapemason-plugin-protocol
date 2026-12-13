@@ -24,9 +24,9 @@ pub struct Manifest {
     /// The project formats `export` can write, by id (`bambu-3mf`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub export_formats: Vec<ExportFormat>,
-    /// `export` writes a project with more than one plate, putting each object on the plate its
+    /// `export` writes a project with more than one plate, putting each model on the plate its
     /// `plate` names. Absent or false: the plugin writes one plate, and Shape Setter sends it no
-    /// object on a plate above 1.
+    /// model on a plate above 1.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub multi_plate: bool,
     /// The slicers its exported projects open in, in the order Shape Setter tries them: it uses the

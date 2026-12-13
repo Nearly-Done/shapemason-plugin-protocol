@@ -46,7 +46,7 @@
           }
         },
         "scopes": {
-          "description": "The scopes the slicer accepts it at (`global`, `slot`, `object`, `heightRange`).",
+          "description": "The scopes the slicer accepts it at (`project`, `slot`, `model`, `heightRange`).",
           "type": "array",
           "items": {
             "type": "string"

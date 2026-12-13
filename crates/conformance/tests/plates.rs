@@ -1,4 +1,4 @@
-//! The multi-plate checks: a plugin whose manifest sets `multiPlate` exports a job with an object on
+//! The multi-plate checks: a plugin whose manifest sets `multiPlate` exports a job with a model on
 //! plate 2 and refuses plate 0; a plugin without it is never sent a plate.
 
 use std::collections::BTreeMap;
@@ -12,7 +12,7 @@ use shapesetter_protocol::*;
 enum Plates {
     /// Doesn't set `multiPlate`.
     One,
-    /// Sets `multiPlate` and writes each object to its plate.
+    /// Sets `multiPlate` and writes each model to its plate.
     Many,
     /// Sets `multiPlate` but refuses any plate above 1.
     Broken,
@@ -20,7 +20,7 @@ enum Plates {
     TakesZero,
 }
 
-/// An exporting plugin that records the plates each export put objects on.
+/// An exporting plugin that records the plates each export put models on.
 struct Plater {
     plates: Plates,
     seen: Arc<Mutex<Vec<Vec<u32>>>>,
@@ -87,7 +87,7 @@ impl Plugin for Plater {
 
     fn export(&mut self, p: ExportParams) -> Answer<ExportResult> {
         // Absent means plate 1.
-        let plates: Vec<u32> = p.job.objects.iter().map(|o| o.plate.unwrap_or(1)).collect();
+        let plates: Vec<u32> = p.job.models.iter().map(|o| o.plate.unwrap_or(1)).collect();
         if self.plates != Plates::TakesZero && plates.contains(&0) {
             return Err(invalid("plates are numbered from 1"));
         }
@@ -136,7 +136,7 @@ fn a_multi_plate_plugin_exports_two_plates_in_both_modes() {
         let names = names(&report);
         assert!(names.contains(&"export demo on two plates"), "{names:?}");
         assert!(names.contains(&"export demo refuses plate 0"), "{names:?}");
-        // The object with no plate went on plate 1, the other on plate 2.
+        // The model with no plate went on plate 1, the other on plate 2.
         assert!(seen.contains(&vec![1, 2]), "{seen:?}");
     }
 }

@@ -7,7 +7,7 @@
       "$ref": "#/$defs/FileRef"
     },
     "warnings": {
-      "description": "Things the user should know: a setting the slicer can't take, an object off the plate.",
+      "description": "Things the user should know: a setting the slicer can't take, a model off the plate.",
       "type": "array",
       "default": [],
       "items": {

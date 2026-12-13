@@ -4,7 +4,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// A print job: a machine, base presets, objects, and a list of changes against the presets.
+/// A print job: a machine, base presets, models, and a list of changes against the presets.
 ///
 /// Settings are named by Shape Setter catalogue id (`walls.count`), never by a slicer's own key: the
 /// plugin maps them (its `settingMap` says how).
@@ -18,7 +18,7 @@ pub struct Job {
     pub machine: JobMachine,
     pub presets: JobPresets,
     #[serde(default)]
-    pub objects: Vec<JobObject>,
+    pub models: Vec<JobModel>,
     #[serde(default)]
     pub changes: Vec<Change>,
 }
@@ -59,11 +59,11 @@ pub struct JobPresets {
     pub process: String,
 }
 
-/// One object in the job, on one of its plates.
+/// One model in the job, on one of its plates.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
-pub struct JobObject {
-    /// Stable within the job; changes scoped to the object name it.
+pub struct JobModel {
+    /// Stable within the job; changes scoped to the model name it.
     pub id: String,
     pub name: String,
     /// The key of its mesh in the request's `files`: binary STL, in mm, resting on Z = 0 and
@@ -78,7 +78,7 @@ pub struct JobObject {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plate: Option<u32>,
     /// Where it sits on the bed: X and Y of its centre in mm, in its plate's coordinates. Absent:
-    /// the plugin lays out that plate's unplaced objects in a row across the middle of the plate.
+    /// the plugin lays out that plate's unplaced models in a row across the middle of the plate.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub position: Option<[f64; 2]>,
     /// Turn about Z, degrees, counter-clockwise from above.
@@ -109,14 +109,14 @@ pub struct Change {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Scope {
-    /// The whole job.
-    Global,
+    /// The whole project: every model on every plate.
+    Project,
     /// One filament slot, from 1.
     Slot { slot: u32 },
-    /// One object, by [`JobObject::id`].
-    Object { object: String },
-    /// One object between two heights, mm from its base.
-    HeightRange { object: String, min_z: f64, max_z: f64 },
+    /// One model, by [`JobModel::id`].
+    Model { model: String },
+    /// One model between two heights, mm from its base.
+    HeightRange { model: String, min_z: f64, max_z: f64 },
 }
 
 /// Who made a change.
@@ -133,38 +133,55 @@ pub enum Author {
 mod plate_tests {
     use super::*;
 
-    const V0_3_0: &str = r##"{"schema":1,"title":"T","machine":{"plugin":"p","id":"m","slots":[{"material":"pla","colour":"#FF0000"}]},"presets":{"process":"standard"},"objects":[{"id":"a","name":"A","mesh":"a","slot":1,"position":[10.0,20.0]}],"changes":[]}"##;
+    const JOB: &str = r##"{"schema":1,"title":"T","machine":{"plugin":"p","id":"m","slots":[{"material":"pla","colour":"#FF0000"}]},"presets":{"process":"standard"},"models":[{"id":"a","name":"A","mesh":"a","slot":1,"position":[10.0,20.0]}],"changes":[]}"##;
 
     #[test]
-    fn a_v0_3_0_job_is_unchanged() {
-        let job: Job = serde_json::from_str(V0_3_0).unwrap();
-        assert_eq!(job.objects[0].plate, None);
-        assert_eq!(serde_json::to_string(&job).unwrap(), V0_3_0);
+    fn a_job_without_plates_round_trips() {
+        let job: Job = serde_json::from_str(JOB).unwrap();
+        assert_eq!(job.models[0].plate, None);
+        assert_eq!(serde_json::to_string(&job).unwrap(), JOB);
     }
 
     #[test]
     fn a_job_with_plates_round_trips() {
-        let text = V0_3_0.replace(r#""slot":1,"position""#, r#""slot":1,"plate":2,"position""#);
+        let text = JOB.replace(r#""slot":1,"position""#, r#""slot":1,"plate":2,"position""#);
         let job: Job = serde_json::from_str(&text).unwrap();
-        assert_eq!(job.objects[0].plate, Some(2));
+        assert_eq!(job.models[0].plate, Some(2));
         assert_eq!(serde_json::to_string(&job).unwrap(), text);
     }
 
     #[test]
     fn a_nozzle_variant_is_optional_and_round_trips() {
-        let job: Job = serde_json::from_str(V0_3_0).unwrap();
+        let job: Job = serde_json::from_str(JOB).unwrap();
         assert_eq!(job.machine.nozzle_variant, None);
-        let text = V0_3_0.replace(r#""id":"m","#, r#""id":"m","nozzleVariant":"High Flow","#);
+        let text = JOB.replace(r#""id":"m","#, r#""id":"m","nozzleVariant":"High Flow","#);
         let job: Job = serde_json::from_str(&text).unwrap();
         assert_eq!(job.machine.nozzle_variant.as_deref(), Some("High Flow"));
         assert_eq!(serde_json::to_string(&job).unwrap(), text);
     }
 
     #[test]
+    fn scopes_serialise_by_kind() {
+        let cases = [
+            (Scope::Project, r#"{"kind":"project"}"#),
+            (Scope::Slot { slot: 2 }, r#"{"kind":"slot","slot":2}"#),
+            (Scope::Model { model: "a".into() }, r#"{"kind":"model","model":"a"}"#),
+            (
+                Scope::HeightRange { model: "a".into(), min_z: 1.0, max_z: 2.0 },
+                r#"{"kind":"heightRange","model":"a","minZ":1.0,"maxZ":2.0}"#,
+            ),
+        ];
+        for (scope, text) in cases {
+            assert_eq!(serde_json::to_string(&scope).unwrap(), text);
+            assert_eq!(serde_json::from_str::<Scope>(text).unwrap(), scope);
+        }
+    }
+
+    #[test]
     fn the_schema_leaves_plate_optional() {
         let schema = serde_json::to_value(schemars::schema_for!(Job)).unwrap();
-        let object = &schema["$defs"]["JobObject"];
-        assert!(object["properties"].get("plate").is_some(), "{object}");
-        assert!(!object["required"].as_array().unwrap().iter().any(|r| r == "plate"));
+        let model = &schema["$defs"]["JobModel"];
+        assert!(model["properties"].get("plate").is_some(), "{model}");
+        assert!(!model["required"].as_array().unwrap().iter().any(|r| r == "plate"));
     }
 }

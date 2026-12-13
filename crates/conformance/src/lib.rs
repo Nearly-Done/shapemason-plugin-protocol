@@ -313,7 +313,7 @@ pub fn run_with_options<T: Transport>(mut client: Client<T>, scratch: &Path, opt
             title: "Conformance".into(),
             machine: JobMachine { plugin: manifest.id.clone(), id: machine.id.clone(), slots, ..Default::default() },
             presets: JobPresets { process },
-            objects: vec![JobObject {
+            models: vec![JobModel {
                 id: "cube".into(),
                 name: "Cube".into(),
                 mesh: "cube".into(),
@@ -471,17 +471,17 @@ fn check_artwork<T: Transport>(client: &mut Client<T>, machine: &Machine, report
     report.record("artwork refuses an unknown model", outcome);
 }
 
-/// The checks for a plugin whose manifest sets `multiPlate`: a job with an object on plate 2 is
+/// The checks for a plugin whose manifest sets `multiPlate`: a job with a model on plate 2 is
 /// exported, and plate 0 is refused. Each project comes back inline.
 fn check_plates<T: Transport>(client: &mut Client<T>, job: &Job, mesh: &FileRef, format: &str, report: &mut Report) {
     let files = BTreeMap::from([("cube".to_string(), mesh.clone())]);
     let with_plates = |plates: &[Option<u32>]| {
         let mut job = job.clone();
-        let first = job.objects[0].clone();
-        job.objects = plates
+        let first = job.models[0].clone();
+        job.models = plates
             .iter()
             .enumerate()
-            .map(|(i, plate)| JobObject {
+            .map(|(i, plate)| JobModel {
                 id: format!("cube-{}", i + 1),
                 name: format!("Cube {}", i + 1),
                 plate: *plate,
@@ -491,7 +491,7 @@ fn check_plates<T: Transport>(client: &mut Client<T>, job: &Job, mesh: &FileRef,
         ExportParams { job, files: files.clone(), format: format.into(), output: None, slicer_version: None }
     };
 
-    // Plate 1 left out on the first object, as a job from before plates were numbered has it.
+    // Plate 1 left out on the first model, as a job from before plates were numbered has it.
     let outcome = client
         .call::<ExportResult>(Call::Export(Box::new(with_plates(&[None, Some(2)]))))
         .map_err(|e| e.to_string())

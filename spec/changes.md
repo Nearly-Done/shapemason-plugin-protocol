@@ -1,8 +1,18 @@
 # Changes
 
-Each tag's additions, newest first. Every addition keeps the protocol at version 1: a plugin or host built against the previous tag keeps working with one built against the next, and uses an addition only once it opts in.
+Each tag's changes, newest first. The protocol stays at version 1. Up to v0.6.0 every tag only added: a plugin or host built against the previous tag keeps working with one built against the next, and uses an addition only once it opts in. v0.7.0 renames, and plugins and hosts move to it together.
 
 The Rust crate is at 0.x, so a minor tag may still need a small source change from Rust code that builds the crate's structs field by field. Each entry says so where it does.
+
+## Since v0.6.0
+
+### Models and the project scope (v0.7.0)
+
+The protocol takes the Shape Setter glossary's words: a thing to print is a model, and the whole print is the project. The job's `objects` is now `models` (Rust `Job::models`, items `JobModel`), and the change scopes are `project` (was `global`), `slot`, `model` (with a `model` field) and `heightRange` (its `object` field is now `model`); `Scope::Global` is `Scope::Project`, and `Scope::Object { object }` is `Scope::Model { model }`. The schemas, PROTOCOL.md and the conformance suite follow. Old names are not read: a job that sends `objects` has no models, and a change with a `global` or `object` scope is refused.
+
+- **Plugin:** read `job.models`, and match the scopes `project` and `model` (and `model` in `heightRange`). List `project` and `model` in `settingMap`'s `scopes`. Rust code renames `JobObject` to `JobModel`, `job.objects` to `job.models`, and the `Scope` variants and fields as above.
+- **Host:** send `models` and the new scope names, and read them in `settingMap`.
+- **Conformance:** the same checks, sending `models`.
 
 ## Since v0.5.0
 

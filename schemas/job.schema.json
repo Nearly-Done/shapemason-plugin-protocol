@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Job",
-  "description": "A print job: a machine, base presets, objects, and a list of changes against the presets.\n\nSettings are named by Shape Setter catalogue id (`walls.count`), never by a slicer's own key: the\nplugin maps them (its `settingMap` says how).",
+  "description": "A print job: a machine, base presets, models, and a list of changes against the presets.\n\nSettings are named by Shape Setter catalogue id (`walls.count`), never by a slicer's own key: the\nplugin maps them (its `settingMap` says how).",
   "type": "object",
   "properties": {
     "changes": {
@@ -14,11 +14,11 @@
     "machine": {
       "$ref": "#/$defs/JobMachine"
     },
-    "objects": {
+    "models": {
       "type": "array",
       "default": [],
       "items": {
-        "$ref": "#/$defs/JobObject"
+        "$ref": "#/$defs/JobModel"
       }
     },
     "presets": {
@@ -122,12 +122,12 @@
         "slots"
       ]
     },
-    "JobObject": {
-      "description": "One object in the job, on one of its plates.",
+    "JobModel": {
+      "description": "One model in the job, on one of its plates.",
       "type": "object",
       "properties": {
         "id": {
-          "description": "Stable within the job; changes scoped to the object name it.",
+          "description": "Stable within the job; changes scoped to the model name it.",
           "type": "string"
         },
         "mesh": {
@@ -147,7 +147,7 @@
           "minimum": 0
         },
         "position": {
-          "description": "Where it sits on the bed: X and Y of its centre in mm, in its plate's coordinates. Absent:\nthe plugin lays out that plate's unplaced objects in a row across the middle of the plate.",
+          "description": "Where it sits on the bed: X and Y of its centre in mm, in its plate's coordinates. Absent:\nthe plugin lays out that plate's unplaced models in a row across the middle of the plate.",
           "type": [
             "array",
             "null"
@@ -194,12 +194,12 @@
       "description": "Where a change applies.",
       "oneOf": [
         {
-          "description": "The whole job.",
+          "description": "The whole project: every model on every plate.",
           "type": "object",
           "properties": {
             "kind": {
               "type": "string",
-              "const": "global"
+              "const": "project"
             }
           },
           "required": [
@@ -226,24 +226,24 @@
           ]
         },
         {
-          "description": "One object, by [`JobObject::id`].",
+          "description": "One model, by [`JobModel::id`].",
           "type": "object",
           "properties": {
             "kind": {
               "type": "string",
-              "const": "object"
+              "const": "model"
             },
-            "object": {
+            "model": {
               "type": "string"
             }
           },
           "required": [
             "kind",
-            "object"
+            "model"
           ]
         },
         {
-          "description": "One object between two heights, mm from its base.",
+          "description": "One model between two heights, mm from its base.",
           "type": "object",
           "properties": {
             "kind": {
@@ -258,13 +258,13 @@
               "type": "number",
               "format": "double"
             },
-            "object": {
+            "model": {
               "type": "string"
             }
           },
           "required": [
             "kind",
-            "object",
+            "model",
             "minZ",
             "maxZ"
           ]

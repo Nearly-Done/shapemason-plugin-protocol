@@ -88,7 +88,7 @@ pub struct SettingMapping {
     pub id: String,
     /// The slicer's keys it writes. Empty when the slicer can't express it.
     pub keys: Vec<String>,
-    /// The scopes the slicer accepts it at (`global`, `slot`, `object`, `heightRange`).
+    /// The scopes the slicer accepts it at (`project`, `slot`, `model`, `heightRange`).
     pub scopes: Vec<String>,
     /// Allowed values for a choice, when the slicer offers fewer than the catalogue.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -117,7 +117,7 @@ pub struct PurgeResult {
 #[serde(rename_all = "camelCase")]
 pub struct ExportParams {
     pub job: Job,
-    /// The meshes the job's objects name, by key. A web host sends each inline, never as a path.
+    /// The meshes the job's models name, by key. A web host sends each inline, never as a path.
     #[serde(default)]
     pub files: BTreeMap<String, FileRef>,
     /// A format id from the manifest's `exportFormats`.
@@ -137,7 +137,7 @@ pub struct ExportParams {
 #[serde(rename_all = "camelCase")]
 pub struct ExportResult {
     pub file: FileRef,
-    /// Things the user should know: a setting the slicer can't take, an object off the plate.
+    /// Things the user should know: a setting the slicer can't take, a model off the plate.
     #[serde(default)]
     pub warnings: Vec<String>,
 }

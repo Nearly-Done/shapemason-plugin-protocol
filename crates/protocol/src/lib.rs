@@ -21,7 +21,7 @@ pub mod serve;
 
 pub use envelope::{Call, ErrorBody, ErrorCode, Request, Response};
 pub use files::FileRef;
-pub use job::{Author, Change, Job, JobMachine, JobObject, JobPresets, Scope, Slot};
+pub use job::{Author, Change, Job, JobMachine, JobModel, JobPresets, Scope, Slot};
 pub use machine::{Machine, Plate, Range};
 pub use manifest::{Capability, ExportFormat, MacosApp, Manifest, PresetPacks, Slicer};
 pub use methods::*;
