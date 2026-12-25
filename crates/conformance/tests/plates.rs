@@ -4,9 +4,9 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use shapesetter_plugin_conformance::{FileMode, Options, Report, run_in_memory_with};
-use shapesetter_protocol::serve::{Answer, Plugin, invalid};
-use shapesetter_protocol::*;
+use shapestudio_plugin_conformance::{FileMode, Options, Report, run_in_memory_with};
+use shapestudio_protocol::serve::{Answer, Plugin, invalid};
+use shapestudio_protocol::*;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Plates {
@@ -112,7 +112,7 @@ impl Plugin for Plater {
 
 fn run(plates: Plates, files: FileMode, tag: &str) -> (Report, Vec<Vec<u32>>) {
     let seen = Arc::new(Mutex::new(vec![]));
-    let scratch = shapesetter_plugin_conformance::scratch_dir(tag);
+    let scratch = shapestudio_plugin_conformance::scratch_dir(tag);
     let plugin = Plater { plates, seen: seen.clone() };
     let report = run_in_memory_with(plugin, &scratch, &Options::default().with_files(files));
     let _ = std::fs::remove_dir_all(&scratch);

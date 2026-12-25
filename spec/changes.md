@@ -1,14 +1,32 @@
 # Changes
 
-Each tag's changes, newest first. The protocol stays at version 1. Up to v0.6.0 every tag only added: a plugin or host built against the previous tag keeps working with one built against the next, and uses an addition only once it opts in. v0.7.0 renames, and plugins and hosts move to it together.
+Each tag's changes, newest first. The protocol stays at version 1. Up to v0.6.0 every tag only added: a plugin or host built against the previous tag keeps working with one built against the next, and uses an addition only once it opts in. v0.7.0 renames parts of the job and v0.8.0 the crates and program names, and plugins and hosts move to each together. Older entries use today's crate and program names.
 
 The Rust crate is at 0.x, so a minor tag may still need a small source change from Rust code that builds the crate's structs field by field. Each entry says so where it does.
+
+## Since v0.7.0
+
+### Shape Studio's names (v0.8.0)
+
+Shape Setter is now Shape Studio's Build mode, so everything named after it is renamed. The messages are not touched: the protocol stays at version 1, and no method, field or schema shape changes (only descriptions in the schemas). Hosts and plugins move together, because the old names are not looked for.
+
+| Was | Now |
+| --- | --- |
+| Crates `shapesetter-protocol`, `shapesetter-plugin-conformance`, `shapesetter-plugin-minimal` | `shapestudio-protocol`, `shapestudio-plugin-conformance`, `shapestudio-plugin-minimal` |
+| Program name `shapesetter-plugin-<id>` | `shapestudio-plugin-<id>` |
+| `SHAPESETTER_PLUGIN_PATH` | `SHAPESTUDIO_PLUGIN_PATH` |
+| `~/Library/Application Support/ShapeSetter/Plugins` | `~/Library/Application Support/ShapeStudio/Plugins` |
+| Repository `Nearly-Done/shapesetter-plugin-protocol` | `Nearly-Done/shape-studio-plugin-protocol` |
+
+- **Plugin:** depend on the renamed crates at the new repository URL, and name the program `shapestudio-plugin-<id>`. The plugin's `id` does not change, since saved jobs store it.
+- **Host:** look for the new program prefix, variable and folder.
+- **Conformance:** the same checks.
 
 ## Since v0.6.0
 
 ### Models and the project scope (v0.7.0)
 
-The protocol takes the Shape Setter glossary's words: a thing to print is a model, and the whole print is the project. The job's `objects` is now `models` (Rust `Job::models`, items `JobModel`), and the change scopes are `project` (was `global`), `slot`, `model` (with a `model` field) and `heightRange` (its `object` field is now `model`); `Scope::Global` is `Scope::Project`, and `Scope::Object { object }` is `Scope::Model { model }`. The schemas, PROTOCOL.md and the conformance suite follow. Old names are not read: a job that sends `objects` has no models, and a change with a `global` or `object` scope is refused.
+The protocol takes the Shape Studio glossary's words: a thing to print is a model, and the whole print is the project. The job's `objects` is now `models` (Rust `Job::models`, items `JobModel`), and the change scopes are `project` (was `global`), `slot`, `model` (with a `model` field) and `heightRange` (its `object` field is now `model`); `Scope::Global` is `Scope::Project`, and `Scope::Object { object }` is `Scope::Model { model }`. The schemas, PROTOCOL.md and the conformance suite follow. Old names are not read: a job that sends `objects` has no models, and a change with a `global` or `object` scope is refused.
 
 - **Plugin:** read `job.models`, and match the scopes `project` and `model` (and `model` in `heightRange`). List `project` and `model` in `settingMap`'s `scopes`. Rust code renames `JobObject` to `JobModel`, `job.objects` to `job.models`, and the `Scope` variants and fields as above.
 - **Host:** send `models` and the new scope names, and read them in `settingMap`.
@@ -67,7 +85,7 @@ A manifest may list `slicers`: the apps its exported projects open in, so a host
 
 The conformance checks can send every file inline, the way a web host does, so a plugin's web build is checked the same way as its native one (spec/conformance.md).
 
-- **Plugin:** a web build runs `shapesetter-plugin-conformance --inline <program>`, or `run_with_options(client, scratch, &Options::default().with_files(FileMode::Inline))`, or `run_in_memory_with(plugin, scratch, &options)` from a native test. It no longer needs a test relay that turns paths into bytes. A native plugin changes nothing.
+- **Plugin:** a web build runs `shapestudio-plugin-conformance --inline <program>`, or `run_with_options(client, scratch, &Options::default().with_files(FileMode::Inline))`, or `run_in_memory_with(plugin, scratch, &options)` from a native test. It no longer needs a test relay that turns paths into bytes. A native plugin changes nothing.
 - **Host:** no change. A native host sends paths and gives `output` (the default mode); a web host sends bytes inline and never gives `output` (inline mode).
 - **Conformance:** `FileMode { Path, Inline }` and `Options` (`#[non_exhaustive]`; `Options::default().with_files(..)`); `run_with_options`, `run_in_memory_with` and `run_program` take it; `run`, `run_in_memory` and `run_with` are unchanged and use paths. The CLI takes `--inline`.
 

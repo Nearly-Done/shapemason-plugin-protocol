@@ -1,6 +1,6 @@
 [package]
-name = "shapesetter-plugin-conformance"
-description = "Checks that a Shape Setter plugin answers the protocol correctly"
+name = "shapestudio-plugin-conformance"
+description = "Checks that a Shape Studio plugin answers the protocol correctly"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,8 +10,8 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-shapesetter-protocol.workspace = true
+shapestudio-protocol.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
-shapesetter-plugin-minimal = { path = "../../examples/minimal-plugin" }
+shapestudio-plugin-minimal = { path = "../../examples/minimal-plugin" }

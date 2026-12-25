@@ -1,6 +1,6 @@
 # Conformance checks
 
-The checks start a plugin, ask it everything its manifest says it answers, and check every reply against the protocol. They live in the `shapesetter-plugin-conformance` crate.
+The checks start a plugin, ask it everything its manifest says it answers, and check every reply against the protocol. They live in the `shapestudio-plugin-conformance` crate.
 
 ## What they ask
 
@@ -26,5 +26,5 @@ The checks start a plugin, ask it everything its manifest says it answers, and c
 
 ## Running them
 
-- CLI: `shapesetter-plugin-conformance <program>` (paths), or `shapesetter-plugin-conformance --inline <program>` (inline). `--packs <dir>` supplies preset packs from `<dir>/<path>`, `path` being what the plugin names. Exits non-zero if a check fails.
+- CLI: `shapestudio-plugin-conformance <program>` (paths), or `shapestudio-plugin-conformance --inline <program>` (inline). `--packs <dir>` supplies preset packs from `<dir>/<path>`, `path` being what the plugin names. Exits non-zero if a check fails.
 - Library: `run(program, scratch)`, `run_in_memory(plugin, scratch)` and `run_with(client, scratch)` use paths. `run_program`, `run_in_memory_with` and `run_with_options` take an `Options` (`Options::default().with_files(FileMode::Inline)`). `Options::with_packs(|pack| bytes)` and `Options::with_pack_dir(dir)` set the pack source. A plugin built for the browser is checked in a native test with `run_in_memory_with` and inline mode.

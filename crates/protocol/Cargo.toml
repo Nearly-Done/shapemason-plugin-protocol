@@ -1,6 +1,6 @@
 [package]
-name = "shapesetter-protocol"
-description = "Types for the Shape Setter plugin protocol: requests, replies, machine profiles and the job file"
+name = "shapestudio-protocol"
+description = "Types for the Shape Studio plugin protocol: requests, replies, machine profiles and the job file"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -16,5 +16,5 @@ serde_json.workspace = true
 schemars.workspace = true
 
 [[bin]]
-name = "shapesetter-protocol-schemas"
+name = "shapestudio-protocol-schemas"
 path = "src/bin/schemas.rs"

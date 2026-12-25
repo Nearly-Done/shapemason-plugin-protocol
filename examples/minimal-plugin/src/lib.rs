@@ -1,7 +1,7 @@
 //! The example plugin as a library, so tests can run it in memory. `main.rs` serves it over stdio.
 
-use shapesetter_protocol::serve::{Answer, Plugin};
-use shapesetter_protocol::{Capability, Machine, MachinesResult, Manifest, Plate, Range};
+use shapestudio_protocol::serve::{Answer, Plugin};
+use shapestudio_protocol::{Capability, Machine, MachinesResult, Manifest, Plate, Range};
 
 pub struct Minimal;
 
@@ -12,7 +12,7 @@ impl Plugin for Minimal {
             name: "Minimal example".into(),
             version: env!("CARGO_PKG_VERSION").into(),
             licence: "MIT OR Apache-2.0".into(),
-            source: "https://github.com/Nearly-Done/shapesetter-plugin-protocol".into(),
+            source: "https://github.com/Nearly-Done/shape-studio-plugin-protocol".into(),
             protocols: vec![1],
             capabilities: vec![Capability::Machines],
             export_formats: vec![],

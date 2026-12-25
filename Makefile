@@ -1,4 +1,4 @@
-# Shape Setter plugin protocol. Needs only Rust (rust-toolchain.toml).
+# Shape Studio plugin protocol. Needs only Rust (rust-toolchain.toml).
 SHELL := /bin/bash
 CARGO ?= cargo
 
@@ -21,7 +21,7 @@ test: ## Tests, including conformance against the example plugin
 	$(CARGO) test --workspace --quiet
 
 schemas: ## Regenerate schemas/ from the Rust types
-	$(CARGO) run --quiet -p shapesetter-protocol --bin shapesetter-protocol-schemas
+	$(CARGO) run --quiet -p shapestudio-protocol --bin shapestudio-protocol-schemas
 
 schemas/check: ## Fail when schemas/ is out of date
-	$(CARGO) run --quiet -p shapesetter-protocol --bin shapesetter-protocol-schemas -- --check
+	$(CARGO) run --quiet -p shapestudio-protocol --bin shapestudio-protocol-schemas -- --check

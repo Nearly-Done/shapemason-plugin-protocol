@@ -1,8 +1,8 @@
 //! The manifest check on declared slicers.
 
-use shapesetter_plugin_conformance::{run_in_memory, scratch_dir};
-use shapesetter_protocol::serve::Plugin;
-use shapesetter_protocol::*;
+use shapestudio_plugin_conformance::{run_in_memory, scratch_dir};
+use shapestudio_protocol::serve::Plugin;
+use shapestudio_protocol::*;
 
 struct P(Vec<Slicer>);
 

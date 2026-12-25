@@ -348,7 +348,7 @@
           ]
         },
         "slicerVersion": {
-          "description": "The installed version of the slicer that will open it, so the file names the version the slicer\nexpects. Shape Setter fills it from the first slicer in the manifest's `slicers` that is\ninstalled and opens `format`, read as that slicer's `versionKey` says. Absent when none is\nfound or the host can't look (the web). The plugin checks it and ignores one it can't use.",
+          "description": "The installed version of the slicer that will open it, so the file names the version the slicer\nexpects. Shape Studio fills it from the first slicer in the manifest's `slicers` that is\ninstalled and opens `format`, read as that slicer's `versionKey` says. Absent when none is\nfound or the host can't look (the web). The plugin checks it and ignores one it can't use.",
           "type": [
             "string",
             "null"
@@ -407,7 +407,7 @@
       ]
     },
     "Job": {
-      "description": "A print job: a machine, base presets, models, and a list of changes against the presets.\n\nSettings are named by Shape Setter catalogue id (`walls.count`), never by a slicer's own key: the\nplugin maps them (its `settingMap` says how).",
+      "description": "A print job: a machine, base presets, models, and a list of changes against the presets.\n\nSettings are named by Shape Studio catalogue id (`walls.count`), never by a slicer's own key: the\nplugin maps them (its `settingMap` says how).",
       "type": "object",
       "properties": {
         "changes": {
@@ -502,7 +502,7 @@
           "type": "string"
         },
         "plate": {
-          "description": "Which plate of the project it goes on, from 1. Absent: plate 1, so a job written before\nplates were numbered means what it did. This numbers the project's plates; it is not the\nbuild plate type, which is [`JobMachine::plate`]. Shape Setter sends a plate above 1 only to a\nplugin whose manifest sets `multiPlate`; such a plugin refuses `0` with `invalidParams`.",
+          "description": "Which plate of the project it goes on, from 1. Absent: plate 1, so a job written before\nplates were numbered means what it did. This numbers the project's plates; it is not the\nbuild plate type, which is [`JobMachine::plate`]. Shape Studio sends a plate above 1 only to a\nplugin whose manifest sets `multiPlate`; such a plugin refuses `0` with `invalidParams`.",
           "type": [
             "integer",
             "null"

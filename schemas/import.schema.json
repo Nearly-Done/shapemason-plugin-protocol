@@ -95,7 +95,7 @@
       ]
     },
     "Job": {
-      "description": "A print job: a machine, base presets, models, and a list of changes against the presets.\n\nSettings are named by Shape Setter catalogue id (`walls.count`), never by a slicer's own key: the\nplugin maps them (its `settingMap` says how).",
+      "description": "A print job: a machine, base presets, models, and a list of changes against the presets.\n\nSettings are named by Shape Studio catalogue id (`walls.count`), never by a slicer's own key: the\nplugin maps them (its `settingMap` says how).",
       "type": "object",
       "properties": {
         "changes": {
@@ -190,7 +190,7 @@
           "type": "string"
         },
         "plate": {
-          "description": "Which plate of the project it goes on, from 1. Absent: plate 1, so a job written before\nplates were numbered means what it did. This numbers the project's plates; it is not the\nbuild plate type, which is [`JobMachine::plate`]. Shape Setter sends a plate above 1 only to a\nplugin whose manifest sets `multiPlate`; such a plugin refuses `0` with `invalidParams`.",
+          "description": "Which plate of the project it goes on, from 1. Absent: plate 1, so a job written before\nplates were numbered means what it did. This numbers the project's plates; it is not the\nbuild plate type, which is [`JobMachine::plate`]. Shape Studio sends a plate above 1 only to a\nplugin whose manifest sets `multiPlate`; such a plugin refuses `0` with `invalidParams`.",
           "type": [
             "integer",
             "null"

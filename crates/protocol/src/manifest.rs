@@ -25,11 +25,11 @@ pub struct Manifest {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub export_formats: Vec<ExportFormat>,
     /// `export` writes a project with more than one plate, putting each model on the plate its
-    /// `plate` names. Absent or false: the plugin writes one plate, and Shape Setter sends it no
+    /// `plate` names. Absent or false: the plugin writes one plate, and Shape Studio sends it no
     /// model on a plate above 1.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub multi_plate: bool,
-    /// The slicers its exported projects open in, in the order Shape Setter tries them: it uses the
+    /// The slicers its exported projects open in, in the order Shape Studio tries them: it uses the
     /// first one that is installed and opens the export's format. Absent: the plugin names none, and
     /// the host decides how to open a project.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -114,7 +114,7 @@ pub struct MacosApp {
     pub app_names: Vec<String>,
     /// The `Info.plist` key the installed version is read from. Absent: `CFBundleShortVersionString`.
     /// The host passes the string as read, as `slicerVersion` in `export`. The plugin checks it and
-    /// ignores one it can't use: Shape Setter's Bambu plugin, for one, only takes four dotted parts
+    /// ignores one it can't use: Shape Studio's Bambu plugin, for one, only takes four dotted parts
     /// starting with `0`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version_key: Option<String>,

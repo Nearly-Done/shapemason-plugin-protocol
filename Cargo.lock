@@ -138,23 +138,23 @@ dependencies = [
 ]
 
 [[package]]
-name = "shapesetter-plugin-conformance"
+name = "shapestudio-plugin-conformance"
 version = "0.7.0"
 dependencies = [
  "serde_json",
- "shapesetter-plugin-minimal",
- "shapesetter-protocol",
+ "shapestudio-plugin-minimal",
+ "shapestudio-protocol",
 ]
 
 [[package]]
-name = "shapesetter-plugin-minimal"
+name = "shapestudio-plugin-minimal"
 version = "0.7.0"
 dependencies = [
- "shapesetter-protocol",
+ "shapestudio-protocol",
 ]
 
 [[package]]
-name = "shapesetter-protocol"
+name = "shapestudio-protocol"
 version = "0.7.0"
 dependencies = [
  "schemars",

@@ -2,10 +2,10 @@
 
 use std::collections::BTreeMap;
 
-use shapesetter_plugin_conformance::{FileMode, Options, Report, run_in_memory_with, scratch_dir};
-use shapesetter_protocol::envelope::Empty;
-use shapesetter_protocol::serve::{Answer, Plugin, invalid};
-use shapesetter_protocol::*;
+use shapestudio_plugin_conformance::{FileMode, Options, Report, run_in_memory_with, scratch_dir};
+use shapestudio_protocol::envelope::Empty;
+use shapestudio_protocol::serve::{Answer, Plugin, invalid};
+use shapestudio_protocol::*;
 
 const PACK: &[u8] = b"cube-200 presets, release 1";
 
@@ -219,7 +219,7 @@ fn a_plugin_that_takes_any_pack_fails() {
 fn a_plugin_without_preset_packs_is_not_asked_about_them() {
     // The v0.2.0-style example never hears presetPack, and a pack source changes nothing for it.
     let scratch = scratch_dir("packs-minimal");
-    let report = run_in_memory_with(shapesetter_plugin_minimal::Minimal, &scratch, &supplying(FileMode::Path));
+    let report = run_in_memory_with(shapestudio_plugin_minimal::Minimal, &scratch, &supplying(FileMode::Path));
     let _ = std::fs::remove_dir_all(&scratch);
     assert!(report.passed(), "{:#?}", report.checks);
     assert!(!names(&report).iter().any(|n| n.contains("Pack") || n.contains("pack")), "{:#?}", report.checks);
