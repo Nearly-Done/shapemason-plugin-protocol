@@ -1,6 +1,6 @@
 [package]
-name = "shapestudio-protocol"
-description = "Types for the Shape Studio plugin protocol: requests, replies, machine profiles and the job file"
+name = "shapemason-protocol"
+description = "Types for the Shape Mason plugin protocol: requests, replies, machine profiles and the job file"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -16,5 +16,5 @@ serde_json.workspace = true
 schemars.workspace = true
 
 [[bin]]
-name = "shapestudio-protocol-schemas"
+name = "shapemason-protocol-schemas"
 path = "src/bin/schemas.rs"

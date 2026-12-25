@@ -1,11 +1,11 @@
-//! `shapestudio-plugin-conformance [--inline] [--packs <dir>] <plugin program>`: run the conformance checks and
+//! `shapemason-plugin-conformance [--inline] [--packs <dir>] <plugin program>`: run the conformance checks and
 //! exit non-zero if any fails. `--inline` sends every file as bytes in the message, the way a web
 //! host does; without it files are paths, as a native host sends them. `--packs <dir>` supplies preset
 //! packs from files under `<dir>` to a plugin that asks for them.
 
 use std::path::PathBuf;
 
-use shapestudio_plugin_conformance::{FileMode, Options};
+use shapemason_plugin_conformance::{FileMode, Options};
 
 fn main() {
     let mut files = FileMode::Path;
@@ -21,12 +21,12 @@ fn main() {
         }
     }
     let Some(program) = program else { usage() };
-    let scratch = shapestudio_plugin_conformance::scratch_dir("cli");
+    let scratch = shapemason_plugin_conformance::scratch_dir("cli");
     let mut options = Options::default().with_files(files);
     if let Some(dir) = packs {
         options = options.with_pack_dir(dir);
     }
-    let report = shapestudio_plugin_conformance::run_program(&program, &scratch, &options);
+    let report = shapemason_plugin_conformance::run_program(&program, &scratch, &options);
     for c in &report.checks {
         println!("{} {:<28} {}", if c.passed { "ok  " } else { "FAIL" }, c.name, c.detail);
     }
@@ -37,7 +37,7 @@ fn main() {
 }
 
 fn usage() -> ! {
-    eprintln!("usage: shapestudio-plugin-conformance [--inline] [--packs <dir>] <plugin program>");
+    eprintln!("usage: shapemason-plugin-conformance [--inline] [--packs <dir>] <plugin program>");
     eprintln!(
         "  --inline  send files as bytes in the message, as a web host does (default: paths, as a native host does)"
     );

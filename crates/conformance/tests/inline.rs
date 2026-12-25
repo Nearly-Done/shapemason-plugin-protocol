@@ -2,9 +2,9 @@
 
 use std::collections::BTreeMap;
 
-use shapestudio_plugin_conformance::{FileMode, Options, Report, run_in_memory, run_in_memory_with};
-use shapestudio_protocol::serve::{Answer, Plugin, invalid};
-use shapestudio_protocol::*;
+use shapemason_plugin_conformance::{FileMode, Options, Report, run_in_memory, run_in_memory_with};
+use shapemason_protocol::serve::{Answer, Plugin, invalid};
+use shapemason_protocol::*;
 
 /// An exporting plugin. With `browser`, it behaves like a plugin in a worker: it has no file
 /// system, so it refuses any path it is given or asked to write.
@@ -89,7 +89,7 @@ impl Plugin for Exporter {
 }
 
 fn run_exporter(browser: bool, files: FileMode, tag: &str) -> Report {
-    let scratch = shapestudio_plugin_conformance::scratch_dir(tag);
+    let scratch = shapemason_plugin_conformance::scratch_dir(tag);
     let report = run_in_memory_with(Exporter { browser }, &scratch, &Options::default().with_files(files));
     let _ = std::fs::remove_dir_all(&scratch);
     report
@@ -106,7 +106,7 @@ fn a_browser_plugin_passes_in_inline_mode_without_a_file_system() {
 
 #[test]
 fn inline_mode_creates_no_files() {
-    let scratch = shapestudio_plugin_conformance::scratch_dir("inline-no-files");
+    let scratch = shapemason_plugin_conformance::scratch_dir("inline-no-files");
     let _ = std::fs::remove_dir_all(&scratch);
     let report =
         run_in_memory_with(Exporter { browser: true }, &scratch, &Options::default().with_files(FileMode::Inline));
@@ -146,11 +146,11 @@ fn inline_mode_rejects_a_returned_path() {
             self.0.presets(p)
         }
         fn export(&mut self, mut p: ExportParams) -> Answer<ExportResult> {
-            p.output = Some(std::env::temp_dir().join("shapestudio-pathy.demo").display().to_string());
+            p.output = Some(std::env::temp_dir().join("shapemason-pathy.demo").display().to_string());
             self.0.export(p)
         }
     }
-    let scratch = shapestudio_plugin_conformance::scratch_dir("pathy");
+    let scratch = shapemason_plugin_conformance::scratch_dir("pathy");
     let options = Options::default().with_files(FileMode::Inline);
     let report = run_in_memory_with(Pathy(Exporter { browser: false }), &scratch, &options);
     assert!(!report.passed(), "{:#?}", report.checks);
@@ -159,7 +159,7 @@ fn inline_mode_rejects_a_returned_path() {
 
 #[test]
 fn run_in_memory_defaults_to_paths() {
-    let scratch = shapestudio_plugin_conformance::scratch_dir("default-paths");
+    let scratch = shapemason_plugin_conformance::scratch_dir("default-paths");
     let report = run_in_memory(Exporter { browser: true }, &scratch);
     let _ = std::fs::remove_dir_all(&scratch);
     assert!(!report.passed());

@@ -1,6 +1,6 @@
 [package]
-name = "shapestudio-plugin-minimal"
-description = "The smallest Shape Studio plugin: one made-up printer, no export"
+name = "shapemason-plugin-minimal"
+description = "The smallest Shape Mason plugin: one made-up printer, no export"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,4 +10,4 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-shapestudio-protocol.workspace = true
+shapemason-protocol.workspace = true

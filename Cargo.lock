@@ -138,23 +138,23 @@ dependencies = [
 ]
 
 [[package]]
-name = "shapestudio-plugin-conformance"
+name = "shapemason-plugin-conformance"
 version = "0.8.0"
 dependencies = [
  "serde_json",
- "shapestudio-plugin-minimal",
- "shapestudio-protocol",
+ "shapemason-plugin-minimal",
+ "shapemason-protocol",
 ]
 
 [[package]]
-name = "shapestudio-plugin-minimal"
+name = "shapemason-plugin-minimal"
 version = "0.8.0"
 dependencies = [
- "shapestudio-protocol",
+ "shapemason-protocol",
 ]
 
 [[package]]
-name = "shapestudio-protocol"
+name = "shapemason-protocol"
 version = "0.8.0"
 dependencies = [
  "schemars",

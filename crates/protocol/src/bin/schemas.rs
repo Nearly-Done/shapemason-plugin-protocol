@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use schemars::{JsonSchema, schema_for};
-use shapestudio_protocol::*;
+use shapemason_protocol::*;
 
 fn schema<T: JsonSchema>() -> String {
     let mut s = serde_json::to_string_pretty(&schema_for!(T)).expect("schema serialises");

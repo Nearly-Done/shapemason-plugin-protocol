@@ -6,7 +6,7 @@ use serde_json::Value;
 
 /// A print job: a machine, base presets, models, and a list of changes against the presets.
 ///
-/// Settings are named by Shape Studio catalogue id (`walls.count`), never by a slicer's own key: the
+/// Settings are named by Shape Mason catalogue id (`walls.count`), never by a slicer's own key: the
 /// plugin maps them (its `settingMap` says how).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -73,7 +73,7 @@ pub struct JobModel {
     pub slot: u32,
     /// Which plate of the project it goes on, from 1. Absent: plate 1, so a job written before
     /// plates were numbered means what it did. This numbers the project's plates; it is not the
-    /// build plate type, which is [`JobMachine::plate`]. Shape Studio sends a plate above 1 only to a
+    /// build plate type, which is [`JobMachine::plate`]. Shape Mason sends a plate above 1 only to a
     /// plugin whose manifest sets `multiPlate`; such a plugin refuses `0` with `invalidParams`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plate: Option<u32>,

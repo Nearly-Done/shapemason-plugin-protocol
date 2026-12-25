@@ -1,10 +1,10 @@
 //! Reading a printer and printer pictures in the conformance checks, against a fake plugin that
 //! never touches the network.
 
-use shapestudio_plugin_conformance::{Report, run_in_memory, scratch_dir};
-use shapestudio_plugin_minimal::Minimal;
-use shapestudio_protocol::serve::{Answer, Plugin, invalid};
-use shapestudio_protocol::*;
+use shapemason_plugin_conformance::{Report, run_in_memory, scratch_dir};
+use shapemason_plugin_minimal::Minimal;
+use shapemason_protocol::serve::{Answer, Plugin, invalid};
+use shapemason_protocol::*;
 
 /// How the fake reader behaves.
 #[derive(Clone, Copy, Default)]

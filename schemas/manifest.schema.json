@@ -31,7 +31,7 @@
       "type": "string"
     },
     "multiPlate": {
-      "description": "`export` writes a project with more than one plate, putting each model on the plate its\n`plate` names. Absent or false: the plugin writes one plate, and Shape Studio sends it no\nmodel on a plate above 1.",
+      "description": "`export` writes a project with more than one plate, putting each model on the plate its\n`plate` names. Absent or false: the plugin writes one plate, and Shape Mason sends it no\nmodel on a plate above 1.",
       "type": "boolean"
     },
     "name": {
@@ -70,7 +70,7 @@
       }
     },
     "slicers": {
-      "description": "The slicers its exported projects open in, in the order Shape Studio tries them: it uses the\nfirst one that is installed and opens the export's format. Absent: the plugin names none, and\nthe host decides how to open a project.",
+      "description": "The slicers its exported projects open in, in the order Shape Mason tries them: it uses the\nfirst one that is installed and opens the export's format. Absent: the plugin names none, and\nthe host decides how to open a project.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/Slicer"
@@ -179,7 +179,7 @@
           }
         },
         "versionKey": {
-          "description": "The `Info.plist` key the installed version is read from. Absent: `CFBundleShortVersionString`.\nThe host passes the string as read, as `slicerVersion` in `export`. The plugin checks it and\nignores one it can't use: Shape Studio's Bambu plugin, for one, only takes four dotted parts\nstarting with `0`.",
+          "description": "The `Info.plist` key the installed version is read from. Absent: `CFBundleShortVersionString`.\nThe host passes the string as read, as `slicerVersion` in `export`. The plugin checks it and\nignores one it can't use: Shape Mason's Bambu plugin, for one, only takes four dotted parts\nstarting with `0`.",
           "type": [
             "string",
             "null"

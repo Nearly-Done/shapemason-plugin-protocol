@@ -1,6 +1,6 @@
 # spec
 
-Living notes on the Shape Studio plugin protocol: what it is now and why. The wire protocol itself is [PROTOCOL.md](../PROTOCOL.md); the types are the Rust crate and [`schemas/`](../schemas), generated from it.
+Living notes on the Shape Mason plugin protocol: what it is now and why. The wire protocol itself is [PROTOCOL.md](../PROTOCOL.md); the types are the Rust crate and [`schemas/`](../schemas), generated from it.
 
 | File | What it covers |
 | --- | --- |

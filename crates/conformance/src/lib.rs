@@ -1,14 +1,14 @@
 //! The conformance checks: start a plugin, ask it everything its manifest says it answers, and
-//! check every reply against the protocol. `shapestudio-plugin-conformance <program>` runs them.
+//! check every reply against the protocol. `shapemason-plugin-conformance <program>` runs them.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use shapestudio_protocol::client::{Client, ClientError, MemoryTransport, ProcessClient, Transport};
-use shapestudio_protocol::envelope::Empty;
-use shapestudio_protocol::serve::Plugin;
-use shapestudio_protocol::*;
+use shapemason_protocol::client::{Client, ClientError, MemoryTransport, ProcessClient, Transport};
+use shapemason_protocol::envelope::Empty;
+use shapemason_protocol::serve::Plugin;
+use shapemason_protocol::*;
 
 /// One check's outcome.
 #[derive(Debug)]
@@ -730,5 +730,5 @@ pub fn cube_stl(size: f32) -> Vec<u8> {
 
 /// A scratch directory under the system's temporary directory.
 pub fn scratch_dir(tag: &str) -> PathBuf {
-    std::env::temp_dir().join(format!("shapestudio-conformance-{tag}-{}", std::process::id()))
+    std::env::temp_dir().join(format!("shapemason-conformance-{tag}-{}", std::process::id()))
 }
